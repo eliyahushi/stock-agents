@@ -71,7 +71,7 @@ def headlines(tk, n=10):
 def gather(ticker):
     tk = yf.Ticker(ticker); df = tk.history(period="1y", auto_adjust=True).dropna()
     spy = yf.Ticker("SPY").history(period="1y", auto_adjust=True)["Close"]
-    info = tk.info or {}; keys = ["longName", "quoteType", "sector", "industry", "marketCap", "trailingPE", "forwardPE", "pegRatio", "profitMargins",
+    info = tk.info or {}; keys = ["longName", "quoteType", "currency", "sector", "industry", "marketCap", "trailingPE", "forwardPE", "pegRatio", "profitMargins",
             "revenueGrowth", "earningsGrowth", "debtToEquity", "returnOnEquity", "freeCashflow", "targetMeanPrice", "recommendationKey", "category", "expenseRatio"]
     facts = {k: info.get(k) for k in keys if info.get(k) is not None}
     candles = [[int(i.timestamp()), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)] for i, r in df.tail(90).iterrows()]
@@ -168,7 +168,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
-    return dict(ticker=ticker, name=g["name"], price=price, tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
+    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
 # ---------- שמירה ----------
 def fs():
@@ -186,7 +186,7 @@ def save(db, a, date):
 
 def pick(a, aid):
     r = a["result"]
-    return dict(ticker=a["ticker"], name=a["name"], price=a["price"], analysisId=aid, **{k: r.get(k) for k in ["rating", "action", "confidence", "stage", "horizon_fit", "thesis", "short", "long", "approved"]})
+    return dict(ticker=a["ticker"], name=a["name"], price=a["price"], currency=a.get("currency", ""), analysisId=aid, **{k: r.get(k) for k in ["rating", "action", "confidence", "stage", "horizon_fit", "thesis", "short", "long", "approved"]})
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--scan", action="store_true"); ap.add_argument("--ticker")
