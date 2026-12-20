@@ -195,12 +195,12 @@ const KIND={expert:"סקירות מומחים בעולם",il:"תקשורת כל�
 function srcPanel(a){
   const S=a.sources||[]; if(!S.length)return"";
   const an=a.analysts||{},t=an.targets,ch=an.changes||[];
-  const grp=k=>{const L=S.map((s,i)=>[s,i+1]).filter(([s])=>s.kind==k);return L.length?`<h3>${KIND[k]}</h3><ol>${L.map(([s,n])=>`<li><span>[${n}]</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.source)} · ${esc(s.date)}</small></li>`).join("")}</ol>`:""};
-  return`<div class="src"><h3 style="margin-top:22px">מקורות התחקיר: ${S.length} פריטים מ-${new Set(S.map(s=>s.source)).size} כלי תקשורת</h3>
+  const grp=k=>{const L=S.map((s,i)=>[s,i+1]).filter(([s])=>s.kind==k);return L.length?`<h3>${KIND[k]}</h3><ol>${L.map(([s,n])=>`<li><span>[${n}]</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.source)} · ${esc(s.date)} · ${s.read_status==="full_text"?"טקסט מלא":"תקציר/כותרת בלבד"}</small></li>`).join("")}</ol>`:""};
+  return`<div class="src"><h3 style="margin-top:22px">מקורות התחקיר: ${S.length} פריטים מ-${new Set(S.map(s=>s.source)).size} כלי תקשורת · ${S.filter(s=>s.read_status==="full_text").length} דפים שנקראו</h3>
   ${t&&t.mean?`<p>מחירי יעד של אנליסטים: נמוך <span class="num">${fmt(t.low)}</span> · ממוצע <span class="num">${fmt(t.mean)}</span> · גבוה <span class="num">${fmt(t.high)}</span> (מחיר נוכחי <span class="num">${fmt(a.price)}</span>)</p>`:""}
   ${ch.length?`<table><tr><th>תאריך</th><th>גוף</th><th>פעולה</th><th>דירוג</th></tr>${ch.map(c=>`<tr><td>${esc(c.date)}</td><td>${esc(c.firm)}</td><td>${esc(c.action)}</td><td>${esc(c.frm)} ← ${esc(c.to)}</td></tr>`).join("")}</table>`:""}
   ${["expert","il","news"].map(grp).join("")}
-  <p class="note">המערכת קוראת כותרות ותקצירים בלבד, לא מאמרים מלאים (חלקם בתשלום). מומלץ לפתוח את המקורות החשובים בעצמכם.</p></div>`;
+  <p class="note">המערכת מנסה לקרוא טקסט מלא ממקורות ציבוריים; כשאתר חוסם גישה או מציג חומת תשלום, מוצגים תקציר או כותרת בלבד. בדקו את המקור המקורי לפני החלטה.</p></div>`;
 }
 let RUN=0;
 async function deep(a){
