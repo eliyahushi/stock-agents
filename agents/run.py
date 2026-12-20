@@ -96,6 +96,32 @@ def financial_snapshot(tk):
             print("דוחות כספיים לא זמינים:", label, e)
     return out
 
+def etf_snapshot(tk):
+    """Best-effort ETF holdings, sector and asset allocation from yfinance."""
+    out = {}
+    try:
+        fd = tk.funds_data
+        try:
+            holdings = fd.top_holdings
+            if holdings is not None and not holdings.empty:
+                out["top_holdings"] = holdings.head(10).reset_index().to_dict("records")
+        except Exception: pass
+        try:
+            sectors = fd.sector_weightings
+            if sectors: out["sector_weightings"] = sectors
+        except Exception: pass
+        try:
+            assets = fd.asset_classes
+            if assets: out["asset_classes"] = assets
+        except Exception: pass
+        try:
+            overview = fd.fund_overview
+            if overview: out["fund_overview"] = overview
+        except Exception: pass
+    except Exception as e:
+        print("נתוני הרכב קרן לא זמינים:", e)
+    return out
+
 def gather(ticker):
     tk = yf.Ticker(ticker); df = tk.history(period="1y", auto_adjust=True).dropna()
     spy = yf.Ticker("SPY").history(period="1y", auto_adjust=True)["Close"]
@@ -103,7 +129,7 @@ def gather(ticker):
             "revenueGrowth", "earningsGrowth", "debtToEquity", "returnOnEquity", "freeCashflow", "targetMeanPrice", "recommendationKey", "category", "expenseRatio"]
     facts = {k: info.get(k) for k in keys if info.get(k) is not None}
     candles = [[int(i.timestamp()), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)] for i, r in df.tail(90).iterrows()]
-    return dict(name=facts.get("longName", ticker), facts=facts, financials=financial_snapshot(tk), tech=tech(df, spy), sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
+    return dict(name=facts.get("longName", ticker), facts=facts, financials=financial_snapshot(tk), etf_details=etf_snapshot(tk) if facts.get("quoteType") == "ETF" else {}, tech=tech(df, spy), sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
 
 def macro_snapshot():
     rows = {}
@@ -177,7 +203,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
     def say(role, phase, text): T.append(dict(role=role, phase=phase, text=text)); return text
     say("macro", 0, macro_txt)
     ctx = f"מניה/קרן: {ticker} ({g['name']}), מחיר {price:.2f}. {extra}"
-    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({"company_metrics": g["facts"], "quarterly_statements": g["financials"], "analyst_data": g["analysts"]}, ensure_ascii=False)))
+    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({"company_metrics": g["facts"], "quarterly_statements": g["financials"], "etf_holdings_and_exposure": g["etf_details"], "analyst_data": g["analysts"]}, ensure_ascii=False)))
     say("sentiment", 0, ask("אתה אנליסט סנטימנט. הערך את מצב הרוח סביב הנכס מתוך הכותרות והמומנטום, וציין אם הציבור כבר 'נדבק' (מאוחר) או עדיין לא שם לב (מוקדם).", ctx + "\n" + cite(S) + f"\nמומנטום: {g['tech']['ret10']:.1f}% ב-10 ימים"))
     say("news", 0, ask("אתה אנליסט חדשות. מצא קטליזטורים (דוחות, מוצרים, רגולציה, מגמות עולמיות) והסבר איך האירועים והשינויים בעולם משפיעים על הנכס.", ctx + "\nמאקרו: " + macro_txt + "\nמקורות:\n" + cite(S)))
     say("experts", 0, ask("אתה סוקר מומחים. סכם מה אומרים אנליסטים ומוסדות מובילים בעולם: המלצות, מחירי יעד, שדרוגים והורדות. הצג גם את המחלוקות בין המומחים, ואל תציג דעה אחת כקונצנזוס.", ctx + "\nנתוני אנליסטים: " + json.dumps(g["analysts"], ensure_ascii=False) + "\nסקירות:\n" + cite(S, {"expert"})))
@@ -196,7 +222,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
-    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
+    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], etfDetails=g["etf_details"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
 # ---------- שמירה ----------
 def fs():
