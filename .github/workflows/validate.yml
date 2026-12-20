@@ -1,0 +1,33 @@
+name: Validate Stock Agents
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Python syntax
+        run: python -m py_compile agents/run.py agents/sources.py
+      - name: Check browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          page = Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', page, re.S)
+          if not match:
+              raise SystemExit("Main module script not found")
+          Path("/tmp/stock-agents.mjs").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/stock-agents.mjs
