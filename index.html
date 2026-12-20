@@ -236,11 +236,11 @@ document.addEventListener("click",e=>{
   const d=e.target.closest("[data-d]");if(d){go("picks");picksView(d.dataset.d)}
 });
 let unsub=()=>{};
-$("#goT").onclick=async()=>{const t=$("#tk").value.trim().toUpperCase();if(!t)return $("#tk").focus();
+$("#goT").onclick=async()=>{const t=$("#tk").value.trim().toUpperCase();if(!t)return $("#tk").focus();const startedAt=Date.now();
   if(await dispatch({mode:"ticker",ticker:t})||DEMO){unsub();$("#panel").innerHTML=`<p>הסוכנים עובדים על <b class="tk">${esc(t)}</b>... התוצאה תופיע כאן אוטומטית.</p>`;document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t=="deep"));
-  unsub=api.watch(t,a=>{unsub();deep(a)})}};
+  unsub=api.watch(t,a=>{if(!a.asOf||Date.parse(a.asOf)<startedAt-5000)return;unsub();deep(a)})}};
 let scanUnsub=()=>{};
-$("#goS").onclick=async()=>{if(await dispatch({mode:"scan",ticker:""})){scanUnsub();toast("ממתין לסיום הסריקה. התוצאות יתעדכנו כאן לאחר השמירה ב־Firebase.");scanUnsub=api.watchScan(async s=>{SC=[s,...SC.filter(x=>x.date!==s.date)];SC.sort((a,b)=>b.date.localeCompare(a.date));updateMetrics();await picksView()})}};
+$("#goS").onclick=async()=>{const startedAt=Date.now();if(await dispatch({mode:"scan",ticker:""})){scanUnsub();toast("ממתין לסיום הסריקה. התוצאות יתעדכנו כאן לאחר השמירה ב־Firebase.");scanUnsub=api.watchScan(async s=>{const created=s.createdAt?.toMillis?.();if(created&&created<startedAt-5000)return;SC=[s,...SC.filter(x=>x.date!==s.date)];SC.sort((a,b)=>b.date.localeCompare(a.date));updateMetrics();await picksView()})}};
 $("#tk").onkeydown=e=>e.key=="Enter"&&$("#goT").click();
 $("#cfg").onclick=()=>$("#dlg").showModal();
 
