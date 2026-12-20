@@ -26,7 +26,7 @@ def fetch(url):
 
 def clean_text(value):
     value = html.unescape(re.sub(r"<[^>]+>", " ", value or ""))
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+, " ", value).strip()
 
 def parse(root, kind, default_src=None, limit=12):
     out = []
