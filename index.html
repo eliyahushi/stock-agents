@@ -337,7 +337,12 @@ function deep(a){
   $("#replay").onclick=()=>showTurn(0);
   $("#prev-turn").onclick=()=>showTurn(CHAT.index-1);
   $("#next-turn").onclick=()=>showTurn(CHAT.index+1);
-  showTurn(0);
+  document.querySelectorAll(".ag").forEach(el=>el.addEventListener("click",()=>showTurn(Number(el.dataset.turn))));
+  $("#bub h4").textContent="בחר דמות כדי להתחיל";
+  $("#bub .speech").textContent="לחץ על אחת הדמויות. דבריה יוצגו כאן במלואם, והשיחה תמתין עד שתבחר להתקדם.";
+  $("#turn-count").textContent="טרם נבחר דובר";
+  $("#prev-turn").disabled=true; $("#next-turn").disabled=true;
+  $("#final").style.display="none";
 }
 async function histView(){
   const H=await api.history();
