@@ -68,6 +68,34 @@ def headlines(tk, n=10):
         if t: out.append(f"{t} - {s[:160]}")
     return out
 
+def financial_snapshot(tk):
+    """Best-effort quarterly statements; missing rows are omitted rather than estimated."""
+    specs = {
+        "income": ("quarterly_financials", ["Total Revenue", "Gross Profit", "Operating Income", "Net Income", "Diluted EPS"]),
+        "balance": ("quarterly_balance_sheet", ["Total Assets", "Total Debt", "Cash And Cash Equivalents", "Stockholders Equity"]),
+        "cashflow": ("quarterly_cashflow", ["Operating Cash Flow", "Free Cash Flow", "Capital Expenditure"]),
+    }
+    out = {}
+    for label, (attr, rows) in specs.items():
+        try:
+            frame = getattr(tk, attr)
+            if frame is None or frame.empty: continue
+            section = {}
+            for row in rows:
+                if row not in frame.index: continue
+                values = []
+                for col in list(frame.columns)[:4]:
+                    value = frame.loc[row, col]
+                    if pd.isna(value): continue
+                    try: period = col.date().isoformat()
+                    except Exception: period = str(col)
+                    values.append({"period": period, "value": float(value)})
+                if values: section[row] = values
+            if section: out[label] = section
+        except Exception as e:
+            print("דוחות כספיים לא זמינים:", label, e)
+    return out
+
 def gather(ticker):
     tk = yf.Ticker(ticker); df = tk.history(period="1y", auto_adjust=True).dropna()
     spy = yf.Ticker("SPY").history(period="1y", auto_adjust=True)["Close"]
@@ -75,7 +103,7 @@ def gather(ticker):
             "revenueGrowth", "earningsGrowth", "debtToEquity", "returnOnEquity", "freeCashflow", "targetMeanPrice", "recommendationKey", "category", "expenseRatio"]
     facts = {k: info.get(k) for k in keys if info.get(k) is not None}
     candles = [[int(i.timestamp()), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)] for i, r in df.tail(90).iterrows()]
-    return dict(name=facts.get("longName", ticker), facts=facts, tech=tech(df, spy), sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
+    return dict(name=facts.get("longName", ticker), facts=facts, financials=financial_snapshot(tk), tech=tech(df, spy), sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
 
 def macro_snapshot():
     rows = {}
@@ -149,7 +177,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
     def say(role, phase, text): T.append(dict(role=role, phase=phase, text=text)); return text
     say("macro", 0, macro_txt)
     ctx = f"מניה/קרן: {ticker} ({g['name']}), מחיר {price:.2f}. {extra}"
-    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({**g["facts"], "analysts": g["analysts"]}, ensure_ascii=False)))
+    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({"company_metrics": g["facts"], "quarterly_statements": g["financials"], "analyst_data": g["analysts"]}, ensure_ascii=False)))
     say("sentiment", 0, ask("אתה אנליסט סנטימנט. הערך את מצב הרוח סביב הנכס מתוך הכותרות והמומנטום, וציין אם הציבור כבר 'נדבק' (מאוחר) או עדיין לא שם לב (מוקדם).", ctx + "\n" + cite(S) + f"\nמומנטום: {g['tech']['ret10']:.1f}% ב-10 ימים"))
     say("news", 0, ask("אתה אנליסט חדשות. מצא קטליזטורים (דוחות, מוצרים, רגולציה, מגמות עולמיות) והסבר איך האירועים והשינויים בעולם משפיעים על הנכס.", ctx + "\nמאקרו: " + macro_txt + "\nמקורות:\n" + cite(S)))
     say("experts", 0, ask("אתה סוקר מומחים. סכם מה אומרים אנליסטים ומוסדות מובילים בעולם: המלצות, מחירי יעד, שדרוגים והורדות. הצג גם את המחלוקות בין המומחים, ואל תציג דעה אחת כקונצנזוס.", ctx + "\nנתוני אנליסטים: " + json.dumps(g["analysts"], ensure_ascii=False) + "\nסקירות:\n" + cite(S, {"expert"})))
@@ -168,7 +196,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
-    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
+    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
 # ---------- שמירה ----------
 def fs():
