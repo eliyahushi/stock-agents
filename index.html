@@ -87,6 +87,28 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 .watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .watch-item{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e3eaf2;border-radius:11px;padding:10px}
 .watch-item span{color:#8794a7;font-size:12px}.watch-item b{direction:ltr;font-family:Rubik}.watch-item strong{margin-right:auto;color:#0a8c65;font-family:Rubik}
+
+/* Character-led studio polish */
+.welcome{background:radial-gradient(circle at 8% 15%,#245d68 0,transparent 34%),linear-gradient(120deg,#132943,#0d2635 70%,#123c3a);border-color:#2d5966}
+.welcome h2{letter-spacing:-.7px}.welcome p{font-size:15px}.live-pill{box-shadow:0 0 22px #42e0a71c}
+.stage{gap:14px}.lane{background:linear-gradient(135deg,#f4f7fb,#eaf0f7);box-shadow:inset 0 1px #fff;overflow:hidden}
+.ag{width:clamp(82px,9vw,112px);padding:8px 5px 10px;border-radius:16px;opacity:.58;transition:transform .28s,opacity .28s,background .28s,box-shadow .28s}
+.ag:hover{opacity:1;transform:translateY(-4px);background:#fff;box-shadow:0 9px 24px #1a2b4517}
+.ag svg.avatar-art{width:76px;height:76px;display:block;margin:0 auto 5px;filter:drop-shadow(0 5px 8px #17263b13);animation:characterFloat 3.2s ease-in-out infinite;transform-origin:50% 80%}
+.ag:nth-child(2n) svg.avatar-art{animation-delay:-1.3s}
+.ag.act{opacity:1;background:#fff;box-shadow:0 0 0 2px #54cfa2,0 10px 28px #1c9c7030;transform:translateY(-5px)}
+.ag.act svg.avatar-art{animation:characterTalk .42s ease-in-out infinite alternate}
+.ag.done{opacity:.9}.ag small{font-size:12px;color:#25364b}.ag.act small{color:#087a59}
+.badge{top:0;left:4px;background:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;box-shadow:0 2px 8px #15243a20;font-size:15px}
+.bubble{background:linear-gradient(120deg,#101d30,#182b40);border-color:#2c4960;box-shadow:0 12px 30px #07111f22;position:relative;overflow:hidden}
+.bubble:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#40d7a2,#4c83df)}
+.bubble h4{font-size:16px}.card{position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#3bd5a0,#4386e8);transform:scaleX(0);transform-origin:right;transition:transform .25s}
+.card:hover:before{transform:scaleX(1)}.metric{backdrop-filter:blur(8px)}
+@keyframes characterFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-1deg)}}
+@keyframes characterTalk{from{transform:translateY(-4px) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}
+@media(max-width:760px){.ag{width:76px;padding:5px 2px}.ag svg.avatar-art{width:60px;height:60px}.ag small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.ag svg.avatar-art,.ag.act svg.avatar-art{animation:none!important}}
 </style>
 </head>
 <body>
@@ -135,7 +157,12 @@ const DEMO=firebaseConfig.apiKey.startsWith("YOUR");
 const ROLES={macro:["אסטרטג עולמי","#0d9488","🌍",0],fundamentals:["אנליסט דוחות","#3b6fe0","📊",0],sentiment:["אנליסט סנטימנט","#3b6fe0","💬",0],news:["אנליסט חדשות","#3b6fe0","📰",0],experts:["סוקר מומחים","#3b6fe0","🎓",0],technical:["אנליסט גרפים","#3b6fe0","📈",0],
 bull:["שור","#16a34a","↗",1],bear:["דוב","#dc2626","↘",1],trader:["הסוחר","#e5a800","💼",2],risk_aggr:["סיכונים אגרסיבי","#ea580c","🛡",2],risk_neutral:["סיכונים מאוזן","#dc2626","🛡",2],risk_cons:["סיכונים שמרני","#b91c1c","🛡",2],manager:["מנהל התיק","#7c4dd6","🗂",2]};
 const LANES=[["מחקר",["macro","fundamentals","sentiment","news","experts","technical"]],["ויכוח",["bull","bear"]],["החלטה",["trader","risk_aggr","risk_neutral","risk_cons","manager"]]];
-const robot=c=>`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="4" fill="${c}"/><rect x="3" y="16" width="3" height="8" fill="${c}"/><rect x="34" y="16" width="3" height="8" fill="${c}"/><rect x="12" y="31" width="5" height="5" fill="${c}"/><rect x="23" y="31" width="5" height="5" fill="${c}"/><g class="eye" fill="#fff"><rect x="12" y="15" width="5" height="6" rx="1"/><rect x="23" y="15" width="5" height="6" rx="1"/></g><rect x="14" y="25" width="12" height="2" rx="1" fill="#0004"/><rect x="19" y="4" width="2" height="5" fill="${c}"/></svg>`;
+const PERSONAS={macro:"🌐",fundamentals:"📚",sentiment:"💬",news:"🗞️",experts:"🎓",technical:"📈",bull:"🐂",bear:"🐻",trader:"💼",risk_aggr:"⚡",risk_neutral:"⚖️",risk_cons:"🛡️",manager:"👑"};
+const robot=(c,k)=>{const p=PERSONAS[k]||"✦";return `<svg class="avatar-art" viewBox="0 0 88 88" role="img" aria-label="דמות ${esc(ROLES[k]?.[0]||k)}">
+<defs><linearGradient id="s${k}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="#17263d"/></linearGradient></defs>
+<circle cx="44" cy="44" r="42" fill="${c}" opacity=".12"/><path d="M12 82c2-18 14-27 32-27s30 9 32 27" fill="url(#s${k})"/><path d="M35 54h18v12c-5 6-13 6-18 0z" fill="#e8b38e"/><ellipse cx="44" cy="35" rx="20" ry="23" fill="#f1c7a4"/><path d="M24 34c-2-18 8-27 21-27 14 0 22 10 19 28-3-8-7-12-13-15-8 7-16 9-27 9z" fill="${k==="bear"?"#654936":k==="bull"?"#49352b":"#26364b"}/>
+<path d="M33 37h6m10 0h6" stroke="#26364b" stroke-width="2.8" stroke-linecap="round"/><path d="M39 47q5 4 10 0" stroke="#9b5d55" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="67" cy="20" r="13" fill="#fff" stroke="${c}" stroke-width="2"/><text x="67" y="25" text-anchor="middle" font-size="13">${p}</text><path d="M31 63l13 8 13-8" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/></svg>`};
 const dayKey=()=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});return p.year+"-"+p.month+"-"+p.day};
 const fmt=n=>n==null?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const col=r=>r>=8?"#16a34a":r>=6?"#e5a800":"#dc2626";
@@ -213,7 +240,7 @@ let RUN=0;
 async function deep(a){
   if(!a){$("#panel").innerHTML=`<p>הקלידו סימול למעלה ולחצו "נתח מניה", או בחרו מניה מההמלצות.</p>`;return}
   const my=++RUN,T=a.transcript,r=a.result||{};
-  const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>`<div class="ag" data-k="${k}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1])}<small>${ROLES[k][0]}</small></div>`).join("")}</div>`).join("");
+  const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>`<div class="ag" data-k="${k}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1],k)}<small>${ROLES[k][0]}</small></div>`).join("")}</div>`).join("");
   $("#panel").innerHTML=`<div class="row"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר נוכחי ${fmt(a.price)} ${esc(a.currency||"")} · ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">שחזר את השיחה</button></div><div class="stage">${lanes}</div>
   <div class="bubble" id="bub" aria-live="polite"><h4></h4><div></div></div>
   <div id="final" style="display:none"><div class="bar"><div class="verdict ${r.approved?"ok":"no"}">${r.approved?"מאושר":"נפסל"} · דירוג ${r.rating??"-"}/10 · ${esc(r.action)}</div><span class="tag ${esc(r.stage)}">${STG[r.stage]||""}</span></div>
