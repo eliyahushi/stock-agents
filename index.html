@@ -145,12 +145,14 @@ if(DEMO){
    transcript:[["macro","הריבית יורדת והכסף זורם לטכנולוגיה ותשתיות AI."],["fundamentals","צמיחה של 30% ברווחיות ושווי סביר ביחס לצמיחה."],["sentiment","עדיין לא מסוקר בהרחבה, הציבור לא שם לב."],["news","קטליזטור: מחזור השקות בחצי השנה הקרובה [1]."],["experts","רוב האנליסטים ממליצים על קנייה, עם מחלוקת על השווי [2]."],["technical","התכווצות בולינג׳ר, RSI 58, נפח עולה. מוקדם."],["bull","ההזדמנות כאן לפני הפריצה, סיכון/סיכוי 1:3."],["bear","שווי גבוה, ופגיע להפתעה במאקרו."],["trader","כניסה בהחזרה לתמיכה, יציאה ביעד קצר 12%."],["risk_aggr","אפשר פוזיציה מלאה."],["risk_neutral","חצי פוזיציה והגדלה בפריצה."],["risk_cons","רבע פוזיציה בלבד."],["manager","מאושר: התוכנית מאוזנת."]].map(([role,text])=>({role,text,phase:ROLES[role][3]}))});
   const D=[an("NVDA","NVIDIA",140,8,"building"),an("VRT","Vertiv",110,9,"early"),an("URA","Global X Uranium ETF",32,7,"early")];
   const scan={date:new Date().toISOString().slice(0,10),macro:"דוגמה: ריביות יורדות, הדולר נחלש, כסף עובר לתשתיות AI ואנרגיה.",picks:D.map(a=>({ticker:a.ticker,name:a.name,price:a.price,analysisId:a.id,...a.result})),watchlist:[{ticker:"GLD",score:6.5}]};
-  api={scans:async()=>[scan],analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}},watchScan:cb=>{setTimeout(()=>cb(scan),1500);return()=>{}}};
+  api={scans:async()=>[scan],history:async()=>D.map(a=>({...a,date:scan.date,historyId:a.id})),analysisHistory:async id=>D.find(a=>a.id==id),analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}},watchScan:cb=>{setTimeout(()=>cb(scan),1500);return()=>{}}};
 }else{
   const [{initializeApp},F]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")]);
   const db=F.getFirestore(initializeApp(firebaseConfig));
   api={scans:async()=>(await F.getDocs(F.query(F.collection(db,"scans"),F.orderBy("date","desc"),F.limit(60)))).docs.map(d=>d.data()),
    analysis:async id=>(await F.getDoc(F.doc(db,"analyses",id))).data(),
+   history:async()=>(await F.getDocs(F.query(F.collection(db,"analysis_history"),F.orderBy("createdAt","desc"),F.limit(100)))).docs.map(d=>({...d.data(),historyId:d.id})),
+   analysisHistory:async id=>(await F.getDoc(F.doc(db,"analysis_history",id))).data(),
    watch:(t,cb)=>{const id=dayKey()+"_"+t.replace(".","-");return F.onSnapshot(F.doc(db,"analyses",id),s=>s.exists()&&cb(s.data()))},
    watchScan:cb=>F.onSnapshot(F.doc(db,"scans",dayKey()),s=>s.exists()&&cb(s.data()))};
 }
@@ -222,15 +224,20 @@ async function deep(a){
   }
   if(my==RUN){document.querySelectorAll(".ag").forEach(e=>e.classList.remove("act"));$("#final").style.display="block"}
 }
-function histView(){
-  $("#panel").innerHTML=`<h2 style="margin-top:0">היסטוריית סריקות</h2><div class="hist">${SC.map(s=>`<button data-d="${esc(s.date)}"><b>${esc(s.date)}</b><span>${(s.picks||[]).slice(0,4).map(p=>esc(p.ticker)+" "+p.rating).join(" · ")}</span></button>`).join("")||"אין עדיין היסטוריה."}</div>`;
+async function histView(){
+  const H=await api.history();
+  $("#panel").innerHTML=`<h2 style="margin-top:0">היסטוריה ומעקב</h2>
+  <h3>סריקות שוק יומיות</h3><div class="hist">${SC.map(s=>`<button data-d="${esc(s.date)}"><b>${esc(s.date)}</b><span>${(s.picks||[]).slice(0,4).map(p=>esc(p.ticker)+" "+p.rating).join(" · ")}</span></button>`).join("")||"אין עדיין היסטוריה."}</div>
+  <h3>ניתוחים שבוצעו · ${H.length} ריצות אחרונות</h3><div class="hist">${H.map(a=>`<button data-hid="${esc(a.historyId)}"><b><span class="tk">${esc(a.ticker)}</span> · ${esc(a.date||"")}</b><span>${esc(a.result?.action||"")} · דירוג ${a.result?.rating??"—"}/10</span></button>`).join("")||"עדיין לא נשמרו ניתוחים."}</div>`;
 }
 const go=t=>{document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t==t));RUN++;t=="picks"?picksView():t=="hist"?histView():deep(null)};
 async function openAnalysis(id){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t=="deep"));$("#panel").textContent="טוען...";deep(await api.analysis(id))}
+async function openHistoricalAnalysis(id){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t=="deep"));$("#panel").textContent="טוען ניתוח מההיסטוריה...";deep(await api.analysisHistory(id))}
 
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-t]");if(t)return go(t.dataset.t);
   const c=e.target.closest(".card");if(c)return openAnalysis(c.dataset.id);
+  const h=e.target.closest("[data-hid]");if(h)return openHistoricalAnalysis(h.dataset.hid);
   const f=e.target.closest("[data-f]");if(f){FILTER=f.dataset.f;return picksView()}
   const d=e.target.closest("[data-d]");if(d){go("picks");picksView(d.dataset.d)}
 });
