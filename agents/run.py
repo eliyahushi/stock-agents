@@ -104,7 +104,7 @@ def etf_snapshot(tk):
         try:
             holdings = fd.top_holdings
             if holdings is not None and not holdings.empty:
-                out["top_holdings"] = holdings.head(10).reset_index().to_dict("records")
+                out["top_holdings"] = json.loads(holdings.head(10).reset_index().to_json(orient="records"))
         except Exception: pass
         try:
             sectors = fd.sector_weightings
