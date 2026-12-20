@@ -1,6 +1,7 @@
 """איסוף מקורות מגוונים: תקשורת כלכלית בישראל ובעולם, סקירות מומחים ונתוני אנליסטים.
 הכול דרך RSS/ספריות סטנדרטיות, בלי תלויות נוספות. מקור שנכשל מדולג ומודפס ללוג."""
-import re, urllib.request, urllib.parse, email.utils, datetime as dt
+import re, urllib.request, urllib.parse, email.utils, datetime as dt, html
+from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,18 +24,74 @@ def fetch(url):
     except Exception as e:
         print("מקור נכשל:", url[:90], e); return None
 
+def clean_text(value):
+    value = html.unescape(re.sub(r"<[^>]+>", " ", value or ""))
+    return re.sub(r"\\s+", " ", value).strip()
+
 def parse(root, kind, default_src=None, limit=12):
     out = []
     if root is None: return out
     for it in list(root.iter("item"))[:limit]:
-        title = (it.findtext("title") or "").strip(); link = (it.findtext("link") or "").strip()
+        title = (it.findtext("title") or "").strip()
+        link = (it.findtext("link") or "").strip()
         src = (it.findtext("source") or default_src or "").strip()
+        summary = clean_text(it.findtext("description") or "")
         if src and title.endswith(" - " + src): title = title[: -len(src) - 3].strip()
         if not src and " - " in title: title, src = title.rsplit(" - ", 1)
         try: d = email.utils.parsedate_to_datetime(it.findtext("pubDate")).date().isoformat()
         except Exception: d = ""
-        if title and link: out.append(dict(title=title, url=link, source=src or "לא ידוע", date=d, kind=kind))
+        if title and link:
+            out.append(dict(title=title, url=link, source=src or "לא ידוע", date=d,
+                            kind=kind, summary=summary, full_text="", read_status="summary_only"))
     return out
+
+class ArticleParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.skip = 0
+        self.in_p = False
+        self.parts = []
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript"):
+            self.skip += 1
+        if tag == "p" and self.skip == 0: self.in_p = True
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "nav", "footer", "header", "aside", "noscript") and self.skip:
+            self.skip -= 1
+        if tag == "p": self.in_p = False
+    def handle_data(self, data):
+        text = re.sub(r"\\s+", " ", data).strip()
+        if text and self.in_p and self.skip == 0 and len(text) > 35:
+            self.parts.append(text)
+
+def fetch_article(item):
+    try:
+        req = urllib.request.Request(item["url"], headers=UA)
+        with urllib.request.urlopen(req, timeout=9) as response:
+            raw = response.read(1_500_000)
+            charset = response.headers.get_content_charset() or "utf-8"
+            source = raw.decode(charset, errors="replace")
+        parser = ArticleParser()
+        parser.feed(source)
+        body = clean_text(" ".join(parser.parts))
+        if len(body) >= 350:
+            item["full_text"] = body[:3200]
+            item["read_status"] = "full_text"
+        elif item.get("summary"):
+            item["read_status"] = "summary_only"
+        else:
+            item["read_status"] = "title_only"
+    except Exception:
+        item["read_status"] = "summary_only" if item.get("summary") else "title_only"
+    return item
+
+def enrich(items, full_text_limit=8):
+    # Best-effort public-page extraction. Paywalls and blocked pages remain clearly marked.
+    chosen = items[:full_text_limit]
+    with ThreadPoolExecutor(min(6, max(1, len(chosen)))) as ex:
+        enriched = list(ex.map(fetch_article, chosen))
+    by_url = {x["url"]: x for x in enriched}
+    return [by_url.get(x["url"], x) for x in items]
 
 def run(jobs):
     with ThreadPoolExecutor(8) as ex:
@@ -57,7 +114,7 @@ def collect_ticker(ticker, name):
             (gnews(f"{q} מניה"), "il"), (gnews(f"{ticker} {IL_SITES}", "he"), "il"),
             (gnews(f"{ticker} (analyst OR \"price target\" OR upgrade OR downgrade OR outlook) {EXPERT_SITES}"), "expert"),
             (gnews(f"{name} analyst \"price target\" ({BANKS})"), "expert")]
-    return curate(run(jobs), 36)
+    return enrich(curate(run(jobs), 36), 10)
 
 def collect_macro():
     jobs = [(gnews("global stock markets outlook"), "news"), (gnews("Federal Reserve interest rates inflation"), "news"),
@@ -66,10 +123,17 @@ def collect_macro():
             (gnews(f"בנק ישראל ריבית שקל בורסה {IL_SITES}", "he"), "il"),
             (gnews(f"market outlook strategist forecast ({BANKS})"), "expert")]
     jobs += [(u, k, s) for u, s, k in DIRECT]
-    return curate(run(jobs), 24)
+    return enrich(curate(run(jobs), 24), 8)
 
 def cite(S, kinds=None):
-    return "\n".join(f"[{i}] ({s['source']}, {s['date']}) {s['title']}" for i, s in enumerate(S, 1) if not kinds or s["kind"] in kinds)
+    rows = []
+    for i, item in enumerate(S, 1):
+        if kinds and item["kind"] not in kinds: continue
+        excerpt = item.get("full_text") or item.get("summary") or ""
+        excerpt = excerpt[:420]
+        status = item.get("read_status", "title_only")
+        rows.append(f"[{i}] ({item['source']}, {item['date']}, {status}) {item['title']}\\nתקציר/טקסט: {excerpt}")
+    return "\\n".join(rows)
 
 def analyst_data(tk):
     out = {}
