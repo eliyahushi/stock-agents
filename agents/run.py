@@ -124,12 +124,16 @@ def etf_snapshot(tk):
 
 def gather(ticker):
     tk = yf.Ticker(ticker); df = tk.history(period="1y", auto_adjust=True).dropna()
+    market_data_date = df.index[-1].date() if not df.empty else None
+    today = dt.datetime.now(ZoneInfo("Asia/Jerusalem")).date()
+    data_age_days = (today - market_data_date).days if market_data_date else None
+    data_fresh = data_age_days is not None and 0 <= data_age_days <= 7
     spy = yf.Ticker("SPY").history(period="1y", auto_adjust=True)["Close"]
     info = tk.info or {}; keys = ["longName", "quoteType", "currency", "sector", "industry", "marketCap", "trailingPE", "forwardPE", "pegRatio", "profitMargins",
             "revenueGrowth", "earningsGrowth", "debtToEquity", "returnOnEquity", "freeCashflow", "targetMeanPrice", "recommendationKey", "category", "expenseRatio"]
     facts = {k: info.get(k) for k in keys if info.get(k) is not None}
     candles = [[int(i.timestamp()), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)] for i, r in df.tail(90).iterrows()]
-    return dict(name=facts.get("longName", ticker), facts=facts, financials=financial_snapshot(tk), etf_details=etf_snapshot(tk) if facts.get("quoteType") == "ETF" else {}, tech=tech(df, spy), sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
+    return dict(name=facts.get("longName", ticker), facts=facts, financials=financial_snapshot(tk), etf_details=etf_snapshot(tk) if facts.get("quoteType") == "ETF" else {}, tech=tech(df, spy), market_data_date=market_data_date.isoformat() if market_data_date else None, data_age_days=data_age_days, data_fresh=data_fresh, sources=collect_ticker(ticker, facts.get("longName", ticker)), analysts=analyst_data(tk), candles=candles)
 
 def macro_snapshot():
     rows = {}
@@ -222,7 +226,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
-    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], etfDetails=g["etf_details"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
+    return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], etfDetails=g["etf_details"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], dataFreshness={"marketDataDate": g["market_data_date"], "ageDays": g["data_age_days"], "fresh": g["data_fresh"], "maxAgeDays": 7}, asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
 # ---------- שמירה ----------
 def fs():
