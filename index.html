@@ -39,6 +39,48 @@ svg.ch{width:100%;height:auto;background:#fff;border:1px solid var(--line);borde
 .note{color:var(--mut);font-size:13px;margin-top:18px}.toast{position:fixed;bottom:18px;inset-inline:16px;max-width:520px;margin:auto;background:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 30px #0008;display:none;z-index:9}
 dialog{border:0;border-radius:18px;padding:22px;max-width:480px;width:92vw}dialog::backdrop{background:#000a}dialog a{color:var(--b)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* --- Visual refresh: cinematic trading desk, clear hierarchy, responsive cards --- */
+:root{--ink:#101827;--paper:#f7f9fc;--line:#e4eaf2;--mut:#65748b;--g:#0b9b70;--r:#d94b5b;--b:#3867d6;--y:#c58a16;--p:#7656d6;--bg:#07111f}
+body{background:radial-gradient(ellipse at 15% -10%,#1b3555 0,transparent 38%),radial-gradient(ellipse at 90% 8%,#163c3c 0,transparent 32%),#07111f;background-image:linear-gradient(rgba(160,190,220,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(160,190,220,.035) 1px,transparent 1px);background-size:34px 34px}
+header{position:sticky;top:0;z-index:8;background:rgba(7,17,31,.88);backdrop-filter:blur(18px);border-bottom:1px solid #26374c;padding:14px clamp(14px,3vw,42px)}
+header h1{font-size:clamp(19px,2vw,25px);letter-spacing:-.4px}
+header h1:before{content:"";display:inline-block;width:10px;height:10px;background:#39d9a2;border-radius:50%;margin-left:10px;box-shadow:0 0 16px #39d9a2}
+main{max-width:1440px;padding:0 clamp(12px,2vw,28px) 60px}
+.ctl{align-items:center}.ctl input{width:135px;background:#101f32;border-color:#30465f}
+.btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease;box-shadow:0 5px 16px #0002}.btn:hover{transform:translateY(-2px);box-shadow:0 9px 22px #0004}
+.btn.alt{background:#e8eef7}.btn.ghost{border-color:#3a506b;color:#d8e4f4}
+.welcome{margin:24px 0 18px;padding:22px 24px;border:1px solid #263d54;border-radius:22px;background:linear-gradient(115deg,rgba(18,39,62,.97),rgba(12,32,47,.92));color:#edf5ff;box-shadow:0 18px 48px #0003;position:relative;overflow:hidden}
+.welcome:after{content:"";position:absolute;left:-70px;bottom:-130px;width:300px;height:300px;border:1px solid #3bd5a033;border-radius:50%;box-shadow:0 0 0 35px #3bd5a00a,0 0 0 70px #3bd5a007;pointer-events:none}
+.welcome-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.welcome h2{font:800 clamp(22px,3vw,32px) Rubik;margin:0 0 5px}.welcome p{margin:0;color:#b6c7d9}
+.live-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #285e52;background:#0c3b35;color:#8df0cb;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:#42e0a7;box-shadow:0 0 10px #42e0a7}
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.metric{border:1px solid #2b435c;background:#ffffff08;border-radius:14px;padding:12px 14px;min-width:0}
+.metric small{display:block;color:#a9bbcf;font-size:12px}.metric strong{display:block;font:800 23px Rubik;color:#f6fbff;margin-top:3px}.metric em{font-style:normal;color:#7de0bb;font-size:12px}
+.tabs{gap:8px;margin:16px 0 0;flex-wrap:wrap}.tab{border:1px solid #2b405a;border-bottom:0;border-radius:13px 13px 0 0;background:#13243a;color:#b7c7da;padding:11px 20px;transition:.2s}.tab[aria-selected=true]{background:#f7f9fc;color:#101827;border-color:#f7f9fc}
+.panel{background:#f7f9fc;border:1px solid #e3eaf2;border-radius:0 18px 18px 18px;padding:clamp(14px,2.2vw,26px);box-shadow:0 16px 45px #0002;min-height:380px}
+.macro{background:linear-gradient(100deg,#eaf2ff,#f0f7ff);border-right:4px solid #3867d6;border-radius:13px;padding:15px 18px;line-height:1.7}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.card{border:1px solid #e2e8f0;border-radius:18px;padding:18px;box-shadow:0 5px 18px #12233a08;transition:transform .2s,border-color .2s,box-shadow .2s;cursor:pointer;min-width:0}
+.card:hover{border-color:#88a8d8;transform:translateY(-3px);box-shadow:0 13px 28px #12233a13}
+.tk{font-size:24px;letter-spacing:.2px}.nm{font-size:14px}
+.ring{box-shadow:inset 0 0 0 1px #0000000a}
+.tag{border:1px solid #e6eaf0}.tag.early{background:#e1f8ee;color:#08754f;border-color:#c4efdc}.tag.building{background:#fff4d9;color:#895b00;border-color:#f6e4ad}.tag.extended{background:#ffe8e9;color:#a12e3b;border-color:#f6cfd2}
+.plan{gap:9px}.plan div{background:#f2f5f9;border:1px solid #e8edf3;border-radius:12px;padding:10px;font-size:13px;line-height:1.5}
+.stage{gap:12px;margin:14px 0 18px}.lane{background:#eef2f7;border:1px solid #e2e8f0;gap:clamp(4px,1.5vw,22px);padding:20px 10px 12px}.lane.on{background:#e6f8ef;border-color:#a9e7cb}
+.lane span.ph{background:#17283c;padding:3px 12px;top:-12px}
+.ag{width:clamp(66px,8vw,94px)}.ag svg{width:clamp(48px,5vw,64px);height:auto}.ag small{font-size:11px}
+.bubble{border:1px solid #26384f;box-shadow:0 8px 22px #0002;line-height:1.8;min-height:100px}
+.verdict{box-shadow:0 4px 12px #0000000a}
+svg.ch{margin-top:6px;box-shadow:0 4px 16px #14253a08}
+.hist button{border-radius:14px;transition:.18s}.hist button:hover{border-color:#8da9d0;background:#f7faff}
+.note{line-height:1.7;color:#718096}
+dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
+@media(max-width:760px){header{position:relative;align-items:flex-start}header .ctl{width:100%}.ctl input{flex:1;min-width:90px}.ctl .btn{padding:9px 11px;font-size:13px}.welcome{padding:18px 16px;margin-top:16px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:20px}.tabs{overflow:auto;flex-wrap:nowrap}.tab{white-space:nowrap;padding:10px 14px}.panel{border-radius:0 14px 14px 14px}.plan{grid-template-columns:1fr}.lane{justify-content:space-around}.ag{width:72px}}
+@media(prefers-reduced-motion:reduce){.btn,.card,.hist button{transition:none}}
+
 </style>
 </head>
 <body>
@@ -52,6 +94,18 @@ dialog{border:0;border-radius:18px;padding:22px;max-width:480px;width:92vw}dialo
   </div>
 </header>
 <main>
+  <section class="welcome">
+  <div class="welcome-top">
+    <div><h2>חדר המחקר וההשקעות</h2><p>צוות סוכני AI שמחפש הזדמנויות לפני שהשוק מתעורר אליהן.</p></div>
+    <span class="live-pill"><i></i> מערכת מחקר רב־סוכנית</span>
+  </div>
+  <div class="metric-grid" id="metrics">
+    <div class="metric"><small>המלצות בסריקה האחרונה</small><strong>—</strong><em>ממתין לנתונים</em></div>
+    <div class="metric"><small>מניות במעקב מוקדם</small><strong>—</strong><em>איתור לפני פריצה</em></div>
+    <div class="metric"><small>תאריך הסריקה האחרונה</small><strong>—</strong><em>היסטוריה נשמרת ב־Firebase</em></div>
+    <div class="metric"><small>מנוע מחקר</small><strong>AI</strong><em>מאקרו · חברה · גרפים · סיכונים</em></div>
+  </div>
+</section>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-t="picks" aria-selected="true">המלצות</button>
     <button class="tab" role="tab" data-t="deep" aria-selected="false">חקירה מעמיקה</button>
@@ -61,10 +115,11 @@ dialog{border:0;border-radius:18px;padding:22px;max-width:480px;width:92vw}dialo
   <p class="note">המערכת היא כלי מחקר ולא ייעוץ השקעות. סוכני AI טועים, ואין שום דרך לדעת מראש איזו מניה תפרוץ. בדקו כל רעיון בעצמכם לפני שמשקיעים כסף.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<dialog id="dlg"><form method="dialog"><h3>חיבור להרצה מהאתר</h3>
-<p>כדי שכפתורי ההרצה יפעילו את הסוכנים ב-GitHub, הדביקו כאן טוקן אישי. הוא נשמר רק בדפדפן שלכם.</p>
-<p><a target="_blank" href="https://github.com/settings/personal-access-tokens/new">צרו טוקן (Fine-grained)</a>: בחרו Only select repositories ← stock-agents, ובהרשאות Repository permissions הגדירו Actions = Read and write.</p>
-<input id="pat" type="password" placeholder="github_pat_..." style="width:100%;direction:ltr"><div class="bar"><button class="btn" id="savePat" value="x">שמור</button></div></form></dialog>
+<dialog id="dlg"><form method="dialog"><h3>הפעלת הסוכנים</h3>
+<p>האתר מתארח ב־GitHub Pages ולכן אין בו שרת מאובטח שמסוגל להחזיק מפתח הפעלה. כדי לשמור על החשבון שלך, הסרתי את בקשת הטוקן האישי ואת שמירתו בדפדפן.</p>
+<ol><li>לחץ על הכפתור למטה כדי לפתוח את מסך ההרצות של GitHub.</li><li>בחר <b>Run workflow</b>.</li><li>לסריקת שוק בחר <b>scan</b>; לניתוח מניה בחר <b>ticker</b> והזן את הסימול.</li></ol>
+<p class="note">לאחר ההרצה, התוצאות נשמרות ב־Firebase ומתעדכנות באתר. הפעלה ישירה לחלוטין מתוך האתר תחייב בעתיד שירות backend מאובטח; לא נוסיף שירות בתשלום בשלב החינמי.</p>
+<div class="bar"><a class="btn" href="https://github.com/eliyahushi/stock-agents/actions/workflows/analyze.yml" target="_blank" rel="noopener">פתיחת מסך ההרצות ב־GitHub</a><button class="btn alt" value="close">סגירה</button></div></form></dialog>
 
 <script type="module">
 import {firebaseConfig, github} from "./config.js";
@@ -75,6 +130,7 @@ const ROLES={macro:["אסטרטג עולמי","#0d9488","🌍",0],fundamentals:[
 bull:["שור","#16a34a","↗",1],bear:["דוב","#dc2626","↘",1],trader:["הסוחר","#e5a800","💼",2],risk_aggr:["סיכונים אגרסיבי","#ea580c","🛡",2],risk_neutral:["סיכונים מאוזן","#dc2626","🛡",2],risk_cons:["סיכונים שמרני","#b91c1c","🛡",2],manager:["מנהל התיק","#7c4dd6","🗂",2]};
 const LANES=[["מחקר",["macro","fundamentals","sentiment","news","experts","technical"]],["ויכוח",["bull","bear"]],["החלטה",["trader","risk_aggr","risk_neutral","risk_cons","manager"]]];
 const robot=c=>`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="4" fill="${c}"/><rect x="3" y="16" width="3" height="8" fill="${c}"/><rect x="34" y="16" width="3" height="8" fill="${c}"/><rect x="12" y="31" width="5" height="5" fill="${c}"/><rect x="23" y="31" width="5" height="5" fill="${c}"/><g class="eye" fill="#fff"><rect x="12" y="15" width="5" height="6" rx="1"/><rect x="23" y="15" width="5" height="6" rx="1"/></g><rect x="14" y="25" width="12" height="2" rx="1" fill="#0004"/><rect x="19" y="4" width="2" height="5" fill="${c}"/></svg>`;
+const dayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const fmt=n=>n==null?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const col=r=>r>=8?"#16a34a":r>=6?"#e5a800":"#dc2626";
 const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",6000)};
@@ -89,20 +145,24 @@ if(DEMO){
    transcript:[["macro","הריבית יורדת והכסף זורם לטכנולוגיה ותשתיות AI."],["fundamentals","צמיחה של 30% ברווחיות ושווי סביר ביחס לצמיחה."],["sentiment","עדיין לא מסוקר בהרחבה, הציבור לא שם לב."],["news","קטליזטור: מחזור השקות בחצי השנה הקרובה [1]."],["experts","רוב האנליסטים ממליצים על קנייה, עם מחלוקת על השווי [2]."],["technical","התכווצות בולינג׳ר, RSI 58, נפח עולה. מוקדם."],["bull","ההזדמנות כאן לפני הפריצה, סיכון/סיכוי 1:3."],["bear","שווי גבוה, ופגיע להפתעה במאקרו."],["trader","כניסה בהחזרה לתמיכה, יציאה ביעד קצר 12%."],["risk_aggr","אפשר פוזיציה מלאה."],["risk_neutral","חצי פוזיציה והגדלה בפריצה."],["risk_cons","רבע פוזיציה בלבד."],["manager","מאושר: התוכנית מאוזנת."]].map(([role,text])=>({role,text,phase:ROLES[role][3]}))});
   const D=[an("NVDA","NVIDIA",140,8,"building"),an("VRT","Vertiv",110,9,"early"),an("URA","Global X Uranium ETF",32,7,"early")];
   const scan={date:new Date().toISOString().slice(0,10),macro:"דוגמה: ריביות יורדות, הדולר נחלש, כסף עובר לתשתיות AI ואנרגיה.",picks:D.map(a=>({ticker:a.ticker,name:a.name,price:a.price,analysisId:a.id,...a.result})),watchlist:[{ticker:"GLD",score:6.5}]};
-  api={scans:async()=>[scan],analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}}};
+  api={scans:async()=>[scan],analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}},watchScan:cb=>{setTimeout(()=>cb(scan),1500);return()=>{}}};
 }else{
   const [{initializeApp},F]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")]);
   const db=F.getFirestore(initializeApp(firebaseConfig));
   api={scans:async()=>(await F.getDocs(F.query(F.collection(db,"scans"),F.orderBy("date","desc"),F.limit(60)))).docs.map(d=>d.data()),
    analysis:async id=>(await F.getDoc(F.doc(db,"analyses",id))).data(),
-   watch:(t,cb)=>{const id=new Date().toISOString().slice(0,10)+"_"+t.replace(".","-");return F.onSnapshot(F.doc(db,"analyses",id),s=>s.exists()&&cb(s.data()))}};
+   watch:(t,cb)=>{const id=dayKey()+"_"+t.replace(".","-");return F.onSnapshot(F.doc(db,"analyses",id),s=>s.exists()&&cb(s.data()))},
+   watchScan:cb=>F.onSnapshot(F.doc(db,"scans",dayKey()),s=>s.exists()&&cb(s.data()))};
 }
 async function dispatch(inputs){
-  if(DEMO){toast("במצב הדגמה ההרצה לא מופעלת. חברו Firebase ו-GitHub לפי ה-README.");return false}
-  const t=localStorage.pat; if(!t){$("#dlg").showModal();return false}
-  const r=await fetch(`https://api.github.com/repos/${github.owner}/${github.repo}/actions/workflows/${github.workflow}/dispatches`,{method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:github.ref,inputs})});
-  if(!r.ok){toast(`ההרצה נכשלה (${r.status}). בדקו את הטוקן וההרשאות בהגדרות.`);return false}
-  toast("הסוכנים יצאו לדרך. סריקה מלאה לוקחת כ-10 עד 20 דקות, וניתוח של מניה בודדת כ-3 עד 5.");return true;
+  if(DEMO){toast("מצב הדגמה: לא ניתן להפעיל סוכנים עד לחיבור Firebase.");return false}
+  const url="https://github.com/eliyahushi/stock-agents/actions/workflows/analyze.yml";
+  if(inputs.ticker && navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(inputs.ticker)}catch(e){}}
+  window.open(url,"_blank","noopener");
+  toast(inputs.ticker
+    ? "מסך GitHub נפתח. בחר Run workflow, העתק את הסימול לשדה ticker ובחר mode=ticker."
+    : "מסך GitHub נפתח. בחר Run workflow כדי להפעיל סריקת שוק (mode=scan).");
+  return true;
 }
 
 // ---------- תצוגות ----------
@@ -113,6 +173,7 @@ const card=p=>`<button class="card" data-id="${esc(p.analysisId)}"><div class="r
 <div class="row" style="margin:8px 0"><span class="tag ${esc(p.stage)}">${STG[p.stage]||"-"}</span><span class="tag">${esc(p.action)} · ביטחון ${p.confidence??"-"}%</span></div>
 <div>${esc(p.thesis)}</div><div class="plan">${planBox("טווח קצר (שבועות)",p.short)}${planBox("טווח ארוך (שנים)",p.long)}</div></button>`;
 let SC=[],FILTER="all";
+function updateMetrics(){const s=SC[0],p=s?.picks||[],w=s?.watchlist||[];const m=$("#metrics");if(!m)return;m.innerHTML=`<div class="metric"><small>המלצות בסריקה האחרונה</small><strong>${p.length}</strong><em>${p.filter(x=>x.approved).length} עברו אישור מנהל תיק</em></div><div class="metric"><small>מניות וקרנות במעקב מוקדם</small><strong>${w.length}</strong><em>מועמדים שטרם עברו תחקיר מלא</em></div><div class="metric"><small>תאריך הסריקה האחרונה</small><strong>${esc(s?.date||"—")}</strong><em>נשמרת היסטוריית סריקות</em></div><div class="metric"><small>תחומי מחקר</small><strong>6+</strong><em>מאקרו · דוחות · חדשות · מומחים · גרפים · סיכונים</em></div>`}
 async function picksView(date){
   const s=date?SC.find(x=>x.date==date):SC[0];
   if(!s){$("#panel").innerHTML=`<p>עוד אין סריקה. לחצו על "סרוק את השוק עכשיו", או חכו לריצה של הבוקר.</p>`;return}
@@ -177,11 +238,12 @@ let unsub=()=>{};
 $("#goT").onclick=async()=>{const t=$("#tk").value.trim().toUpperCase();if(!t)return $("#tk").focus();
   if(await dispatch({mode:"ticker",ticker:t})||DEMO){unsub();$("#panel").innerHTML=`<p>הסוכנים עובדים על <b class="tk">${esc(t)}</b>... התוצאה תופיע כאן אוטומטית.</p>`;document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t=="deep"));
   unsub=api.watch(t,a=>{unsub();deep(a)})}};
-$("#goS").onclick=()=>dispatch({mode:"scan",ticker:""});
+let scanUnsub=()=>{};
+$("#goS").onclick=async()=>{if(await dispatch({mode:"scan",ticker:""})){scanUnsub();toast("ממתין לסיום הסריקה. התוצאות יתעדכנו כאן לאחר השמירה ב־Firebase.");scanUnsub=api.watchScan(async s=>{SC=[s,...SC.filter(x=>x.date!==s.date)];SC.sort((a,b)=>b.date.localeCompare(a.date));updateMetrics();await picksView()})}};
 $("#tk").onkeydown=e=>e.key=="Enter"&&$("#goT").click();
 $("#cfg").onclick=()=>$("#dlg").showModal();
-$("#savePat").onclick=()=>{localStorage.pat=$("#pat").value.trim()};
-SC=await api.scans(); picksView();
+
+SC=await api.scans(); updateMetrics(); picksView();
 </script>
 </body>
 </html>
