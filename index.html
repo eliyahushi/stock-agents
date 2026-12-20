@@ -292,9 +292,10 @@ function showTurn(index){
   CHAT.index=i;
   const m=T[i], [name,color]=ROLES[m.role]||[m.role,"#888"];
   document.querySelectorAll(".ag").forEach((el,j)=>{
-    const active=j===i;
+    const turn=Number(el.dataset.turn);
+    const active=turn===i;
     el.classList.toggle("act",active);
-    el.classList.toggle("done",j<i);
+    el.classList.toggle("done",turn<i);
     el.setAttribute("aria-pressed",active?"true":"false");
   });
   document.querySelectorAll(".lane").forEach(el=>el.classList.toggle("on",+el.dataset.l===m.phase));
@@ -349,6 +350,7 @@ async function openAnalysis(id){document.querySelectorAll(".tab").forEach(b=>b.s
 async function openHistoricalAnalysis(id){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t=="deep"));$("#panel").textContent="טוען ניתוח מההיסטוריה...";deep(await api.analysisHistory(id))}
 
 document.addEventListener("click",e=>{
+  const agent=e.target.closest("[data-turn]");if(agent&&CHAT)return showTurn(Number(agent.dataset.turn));
   const t=e.target.closest("[data-t]");if(t)return go(t.dataset.t);
   const c=e.target.closest(".card");if(c)return openAnalysis(c.dataset.id);
   const h=e.target.closest("[data-hid]");if(h)return openHistoricalAnalysis(h.dataset.hid);
