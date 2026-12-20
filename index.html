@@ -81,6 +81,12 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 @media(max-width:760px){header{position:relative;align-items:flex-start}header .ctl{width:100%}.ctl input{flex:1;min-width:90px}.ctl .btn{padding:9px 11px;font-size:13px}.welcome{padding:18px 16px;margin-top:16px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:20px}.tabs{overflow:auto;flex-wrap:nowrap}.tab{white-space:nowrap;padding:10px 14px}.panel{border-radius:0 14px 14px 14px}.plan{grid-template-columns:1fr}.lane{justify-content:space-around}.ag{width:72px}}
 @media(prefers-reduced-motion:reduce){.btn,.card,.hist button{transition:none}}
 
+
+.watchlist{margin-top:24px;padding:18px;border:1px solid #e0e7f0;border-radius:16px;background:#f1f5fa}
+.watchlist h3{margin:0 0 4px}.watchlist p{margin:0 0 12px;color:#66758a;font-size:13px}
+.watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.watch-item{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e3eaf2;border-radius:11px;padding:10px}
+.watch-item span{color:#8794a7;font-size:12px}.watch-item b{direction:ltr;font-family:Rubik}.watch-item strong{margin-right:auto;color:#0a8c65;font-family:Rubik}
 </style>
 </head>
 <body>
@@ -183,7 +189,7 @@ async function picksView(date){
   $("#panel").innerHTML=`<h2 style="margin-top:0">המלצות ל-${esc(s.date)}</h2><div class="macro"><b>התמונה העולמית</b><br>${esc(s.macro)}</div>
   <div class="filters">${[["all","הכל"],["short","טווח קצר"],["long","טווח ארוך"]].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${FILTER==k}">${l}</button>`).join("")}</div>
   <div class="cards">${list.map(card).join("")||"אין התאמות לסינון."}</div>
-  ${(s.watchlist||[]).length?`<p class="note">ברשימת המעקב (ציון פריצה מקדים בלבד, בלי חקירה מלאה): ${s.watchlist.map(w=>`<span class="num">${esc(w.ticker)}</span> (${w.score})`).join(", ")}</p>`:""}`;
+  ${(s.watchlist||[]).length?`<section class="watchlist"><h3>מועמדים מוקדמים למעקב</h3><p>דירוג סינון כמותי ראשוני בלבד — המניות האלה עדיין לא עברו חקירת AI מלאה ואינן המלצת קנייה.</p><div class="watch-grid">${s.watchlist.map((w,i)=>`<div class="watch-item"><span>${i+1}.</span><b>${esc(w.ticker)}</b><strong>${w.score}/10</strong></div>`).join("")}</div></section>`:""}`;
 }
 function chart(c,pl){
   const W=700,H=280,P=40,all=c.flatMap(x=>[x[2],x[3]]).concat(pl?[pl.entry,pl.exit,pl.stop].filter(Boolean):[]);
