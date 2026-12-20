@@ -109,6 +109,7 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 @keyframes characterTalk{from{transform:translateY(-4px) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}
 @media(max-width:760px){.ag{width:76px;padding:5px 2px}.ag svg.avatar-art{width:60px;height:60px}.ag small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.ag svg.avatar-art,.ag.act svg.avatar-art{animation:none!important}}
+.run-status{display:flex;align-items:flex-start;gap:11px;margin-top:14px;padding:12px 15px;border:1px solid #345267;border-radius:13px;background:#ffffff09;color:#e9f4ff}.run-status b{display:block;font:700 14px Rubik}.run-status small{display:block;color:#afc2d5;font-size:12px;margin-top:3px}.run-dot{width:10px;height:10px;flex:0 0 10px;margin-top:5px;border-radius:50%;background:#8b9bad}.run-status.running .run-dot{background:#f4c45d;box-shadow:0 0 0 5px #f4c45d22;animation:runPulse 1.2s infinite}.run-status.success .run-dot{background:#42d9a4}.run-status.partial .run-dot{background:#f0b84c}.run-status.failed .run-dot{background:#ef6473}.run-errors{font-size:12px;color:#ffc0c5;margin-top:5px;line-height:1.5}@keyframes runPulse{50%{box-shadow:0 0 0 9px #f4c45d08}}@media(prefers-reduced-motion:reduce){.run-dot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -133,6 +134,7 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
     <div class="metric"><small>תאריך הסריקה האחרונה</small><strong>—</strong><em>היסטוריה נשמרת ב־Firebase</em></div>
     <div class="metric"><small>מנוע מחקר</small><strong>AI</strong><em>מאקרו · חברה · גרפים · סיכונים</em></div>
   </div>
+  <div class="run-status" id="run-status"><span class="run-dot"></span><div><b>סטטוס מחקר אחרון</b><small>ממתין לעדכון מהרצת הסוכנים</small></div></div>
 </section>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-t="picks" aria-selected="true">המלצות</button>
@@ -178,7 +180,7 @@ if(DEMO){
    transcript:[["macro","הריבית יורדת והכסף זורם לטכנולוגיה ותשתיות AI."],["fundamentals","צמיחה של 30% ברווחיות ושווי סביר ביחס לצמיחה."],["sentiment","עדיין לא מסוקר בהרחבה, הציבור לא שם לב."],["news","קטליזטור: מחזור השקות בחצי השנה הקרובה [1]."],["experts","רוב האנליסטים ממליצים על קנייה, עם מחלוקת על השווי [2]."],["technical","התכווצות בולינג׳ר, RSI 58, נפח עולה. מוקדם."],["bull","ההזדמנות כאן לפני הפריצה, סיכון/סיכוי 1:3."],["bear","שווי גבוה, ופגיע להפתעה במאקרו."],["trader","כניסה בהחזרה לתמיכה, יציאה ביעד קצר 12%."],["risk_aggr","אפשר פוזיציה מלאה."],["risk_neutral","חצי פוזיציה והגדלה בפריצה."],["risk_cons","רבע פוזיציה בלבד."],["manager","מאושר: התוכנית מאוזנת."]].map(([role,text])=>({role,text,phase:ROLES[role][3]}))});
   const D=[an("NVDA","NVIDIA",140,8,"building"),an("VRT","Vertiv",110,9,"early"),an("URA","Global X Uranium ETF",32,7,"early")];
   const scan={date:new Date().toISOString().slice(0,10),macro:"דוגמה: ריביות יורדות, הדולר נחלש, כסף עובר לתשתיות AI ואנרגיה.",picks:D.map(a=>({ticker:a.ticker,name:a.name,price:a.price,analysisId:a.id,...a.result})),watchlist:[{ticker:"GLD",score:6.5}]};
-  api={scans:async()=>[scan],history:async()=>D.map(a=>({...a,date:scan.date,historyId:a.id})),analysisHistory:async id=>D.find(a=>a.id==id),analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}},watchScan:cb=>{setTimeout(()=>cb(scan),1500);return()=>{}}};
+  api={scans:async()=>[scan],history:async()=>D.map(a=>({...a,date:scan.date,historyId:a.id})),analysisHistory:async id=>D.find(a=>a.id==id),analysis:async id=>D.find(a=>a.id==id),watch:(t,cb)=>{setTimeout(()=>cb(D[0]),1500);return()=>{}},watchScan:cb=>{setTimeout(()=>cb(scan),1500);return()=>{}},latestRun:async()=>({status:"success",mode:"scan",attempted:3,succeeded:3,failed:0,durationSeconds:486}),watchRun:cb=>()=>{}};
 }else{
   const [{initializeApp},F]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")]);
   const db=F.getFirestore(initializeApp(firebaseConfig));
@@ -187,7 +189,7 @@ if(DEMO){
    history:async()=>(await F.getDocs(F.query(F.collection(db,"analysis_history"),F.orderBy("createdAt","desc"),F.limit(100)))).docs.map(d=>({...d.data(),historyId:d.id})),
    analysisHistory:async id=>(await F.getDoc(F.doc(db,"analysis_history",id))).data(),
    watch:(t,cb)=>{const id=dayKey()+"_"+t.replace(".","-");return F.onSnapshot(F.doc(db,"analyses",id),s=>s.exists()&&cb(s.data()))},
-   watchScan:cb=>F.onSnapshot(F.doc(db,"scans",dayKey()),s=>s.exists()&&cb(s.data()))};
+   watchScan:cb=>F.onSnapshot(F.doc(db,"scans",dayKey()),s=>s.exists()&&cb(s.data())),\n   latestRun:async()=>{const q=F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1));const r=await F.getDocs(q);return r.empty?null:{id:r.docs[0].id,...r.docs[0].data()}},\n   watchRun:cb=>F.onSnapshot(F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1)),q=>cb(q.empty?null:{id:q.docs[0].id,...q.docs[0].data()}))};
 }
 async function dispatch(inputs){
   if(DEMO){toast("מצב הדגמה: לא ניתן להפעיל סוכנים עד לחיבור Firebase.");return false}
@@ -200,6 +202,16 @@ async function dispatch(inputs){
   return true;
 }
 
+const renderRun=run=>{const el=$("#run-status");if(!el)return;if(!run){el.innerHTML='<span class="run-dot"></span><div><b>סטטוס מחקר אחרון</b><small>עדיין לא נרשמה הרצה</small></div>';return}
+ const labels={running:"הסוכנים עובדים כעת",success:"המחקר הסתיים בהצלחה",partial:"המחקר הסתיים חלקית",failed:"המחקר נכשל"};
+ const status=run.status||"unknown",when=run.startedAt?.toDate?run.startedAt.toDate().toLocaleString("he-IL"):"";
+ const duration=run.durationSeconds!=null?Math.floor(run.durationSeconds/60)+" דק׳ "+Math.round(run.durationSeconds%60)+" שנ׳":"משך הריצה יתעדכן בסיום";
+ const detail=run.mode==="ticker"?"ניתוח "+esc(run.ticker||"מניה"): "סריקת שוק";
+ const counts=run.attempted!=null?(` · הצליחו ${run.succeeded||0}/${run.attempted} · נכשלו ${run.failed||0}`):"";
+ const failures=(run.failures||[]).length?'<div class="run-errors">'+run.failures.map(x=>esc(x.ticker)+': '+esc(x.error)).join(' · ')+'</div>':(run.error?'<div class="run-errors">'+esc(run.error)+'</div>':"");
+ el.className="run-status "+status;
+ el.innerHTML=`<span class="run-dot"></span><div><b>${labels[status]||"סטטוס הרצה"}</b><small>${detail}${counts} · ${duration}${when?" · התחלה: "+esc(when):""}</small>${failures}</div>`;
+};
 // ---------- תצוגות ----------
 const planBox=(t,p,cur="")=>p?`<div><b>${t}</b>כניסה <span class="num in">${fmt(p.entry)} ${esc(cur)}</span> · יציאה <span class="num out">${fmt(p.exit)} ${esc(cur)}</span> · סטופ <span class="num st">${fmt(p.stop)} ${esc(cur)}</span></div>`:"";
 const STG={early:"מוקדם: לפני פריצה",building:"בנייה",extended:"כבר רץ"};
@@ -283,7 +295,7 @@ $("#goS").onclick=async()=>{const startedAt=Date.now();if(await dispatch({mode:"
 $("#tk").onkeydown=e=>e.key=="Enter"&&$("#goT").click();
 $("#cfg").onclick=()=>$("#dlg").showModal();
 
-SC=await api.scans(); updateMetrics(); picksView();
+SC=await api.scans(); updateMetrics(); picksView();\napi.latestRun().then(renderRun).catch(()=>{});\nif(api.watchRun) api.watchRun(renderRun);
 </script>
 </body>
 </html>
