@@ -157,7 +157,6 @@ if(DEMO){
 async function dispatch(inputs){
   if(DEMO){toast("מצב הדגמה: לא ניתן להפעיל סוכנים עד לחיבור Firebase.");return false}
   const url="https://github.com/eliyahushi/stock-agents/actions/workflows/analyze.yml";
-  if(inputs.ticker && navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(inputs.ticker)}catch(e){}}
   window.open(url,"_blank","noopener");
   if(inputs.ticker && navigator.clipboard?.writeText) navigator.clipboard.writeText(inputs.ticker).catch(()=>{});
   toast(inputs.ticker
