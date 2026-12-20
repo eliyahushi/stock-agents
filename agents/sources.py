@@ -151,7 +151,9 @@ def analyst_data(tk):
         out["recs"] = tk.recommendations_summary.head(2).to_dict("records")
     except Exception: pass
     try:
-        ud = tk.upgrades_downgrades.head(8); rows = []
+        ud = tk.upgrades_downgrades; rows = []
+        cutoff = dt.date.today() - dt.timedelta(days=30)
+        ud = ud[ud.index.date >= cutoff].head(12)
         for i, r in ud.iterrows():
             rows.append(dict(date=str(i.date()), firm=str(r.get("Firm", "")), to=str(r.get("ToGrade", "")), frm=str(r.get("FromGrade", "")), action=str(r.get("Action", ""))))
         out["changes"] = rows
