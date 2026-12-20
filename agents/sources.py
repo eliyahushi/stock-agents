@@ -26,7 +26,7 @@ def fetch(url):
 
 def clean_text(value):
     value = html.unescape(re.sub(r"<[^>]+>", " ", value or ""))
-    return re.sub(r"\s+, " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 def parse(root, kind, default_src=None, limit=12):
     out = []
@@ -60,7 +60,7 @@ class ArticleParser(HTMLParser):
             self.skip -= 1
         if tag == "p": self.in_p = False
     def handle_data(self, data):
-        text = re.sub(r"\\s+", " ", data).strip()
+        text = re.sub(r"\s+", " ", data).strip()
         if text and self.in_p and self.skip == 0 and len(text) > 35:
             self.parts.append(text)
 
