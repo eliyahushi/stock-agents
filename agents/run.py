@@ -203,7 +203,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
     def say(role, phase, text): T.append(dict(role=role, phase=phase, text=text)); return text
     say("macro", 0, macro_txt)
     ctx = f"מניה/קרן: {ticker} ({g['name']}), מחיר {price:.2f}. {extra}"
-    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({"company_metrics": g["facts"], "quarterly_statements": g["financials"], "etf_holdings_and_exposure": g["etf_details"], "analyst_data": g["analysts"]}, ensure_ascii=False)))
+    say("fundamentals", 0, ask("אתה אנליסט דוחות וחברה. בחן שווי, צמיחה, רווחיות, חוב ואיכות. עבור קרנות סל בחן הרכב, עלות וחשיפה.", ctx + "\n" + json.dumps({"company_metrics": g["facts"], "quarterly_statements": g["financials"], "etf_holdings_and_exposure": g["etf_details"], "analyst_data": g["analysts"]}, ensure_ascii=False, default=str)))
     say("sentiment", 0, ask("אתה אנליסט סנטימנט. הערך את מצב הרוח סביב הנכס מתוך הכותרות והמומנטום, וציין אם הציבור כבר 'נדבק' (מאוחר) או עדיין לא שם לב (מוקדם).", ctx + "\n" + cite(S) + f"\nמומנטום: {g['tech']['ret10']:.1f}% ב-10 ימים"))
     say("news", 0, ask("אתה אנליסט חדשות. מצא קטליזטורים (דוחות, מוצרים, רגולציה, מגמות עולמיות) והסבר איך האירועים והשינויים בעולם משפיעים על הנכס.", ctx + "\nמאקרו: " + macro_txt + "\nמקורות:\n" + cite(S)))
     say("experts", 0, ask("אתה סוקר מומחים. סכם מה אומרים אנליסטים ומוסדות מובילים בעולם: המלצות, מחירי יעד, שדרוגים והורדות. הצג גם את המחלוקות בין המומחים, ואל תציג דעה אחת כקונצנזוס.", ctx + "\nנתוני אנליסטים: " + json.dumps(g["analysts"], ensure_ascii=False) + "\nסקירות:\n" + cite(S, {"expert"})))
