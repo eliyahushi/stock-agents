@@ -90,7 +90,7 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
     <input id="tk" placeholder="NVDA" aria-label="סימול מניה או קרן" maxlength="12">
     <button class="btn" id="goT">נתח מניה</button>
     <button class="btn alt" id="goS">סרוק את השוק עכשיו</button>
-    <button class="btn ghost" id="cfg">הגדרות</button>
+    <button class="btn ghost" id="cfg">איך מפעילים?</button>
   </div>
 </header>
 <main>
@@ -130,7 +130,7 @@ const ROLES={macro:["אסטרטג עולמי","#0d9488","🌍",0],fundamentals:[
 bull:["שור","#16a34a","↗",1],bear:["דוב","#dc2626","↘",1],trader:["הסוחר","#e5a800","💼",2],risk_aggr:["סיכונים אגרסיבי","#ea580c","🛡",2],risk_neutral:["סיכונים מאוזן","#dc2626","🛡",2],risk_cons:["סיכונים שמרני","#b91c1c","🛡",2],manager:["מנהל התיק","#7c4dd6","🗂",2]};
 const LANES=[["מחקר",["macro","fundamentals","sentiment","news","experts","technical"]],["ויכוח",["bull","bear"]],["החלטה",["trader","risk_aggr","risk_neutral","risk_cons","manager"]]];
 const robot=c=>`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="9" width="28" height="22" rx="4" fill="${c}"/><rect x="3" y="16" width="3" height="8" fill="${c}"/><rect x="34" y="16" width="3" height="8" fill="${c}"/><rect x="12" y="31" width="5" height="5" fill="${c}"/><rect x="23" y="31" width="5" height="5" fill="${c}"/><g class="eye" fill="#fff"><rect x="12" y="15" width="5" height="6" rx="1"/><rect x="23" y="15" width="5" height="6" rx="1"/></g><rect x="14" y="25" width="12" height="2" rx="1" fill="#0004"/><rect x="19" y="4" width="2" height="5" fill="${c}"/></svg>`;
-const dayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const dayKey=()=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});return p.year+"-"+p.month+"-"+p.day};
 const fmt=n=>n==null?"-":Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const col=r=>r>=8?"#16a34a":r>=6?"#e5a800":"#dc2626";
 const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",6000)};
@@ -159,8 +159,9 @@ async function dispatch(inputs){
   const url="https://github.com/eliyahushi/stock-agents/actions/workflows/analyze.yml";
   if(inputs.ticker && navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(inputs.ticker)}catch(e){}}
   window.open(url,"_blank","noopener");
+  if(inputs.ticker && navigator.clipboard?.writeText) navigator.clipboard.writeText(inputs.ticker).catch(()=>{});
   toast(inputs.ticker
-    ? "מסך GitHub נפתח. בחר Run workflow, העתק את הסימול לשדה ticker ובחר mode=ticker."
+    ? "מסך GitHub נפתח. בחר Run workflow, הזן את הסימול בשדה ticker ובחר mode=ticker."
     : "מסך GitHub נפתח. בחר Run workflow כדי להפעיל סריקת שוק (mode=scan).");
   return true;
 }
