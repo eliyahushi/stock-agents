@@ -113,12 +113,12 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 
 /* Read-at-your-own-pace conversation and robust heading layout */
 header{min-width:0;align-items:center}
-header h1{flex:1 1 260px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+header h1{flex:1 1 260px;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.45;padding-block:3px}
 header .ctl{flex:0 1 auto;min-width:0}
 .panel,.welcome,.metric,.card{min-width:0}
-.panel h1,.panel h2,.panel h3,.welcome h2{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35}
+.panel h1,.panel h2,.panel h3,.welcome h2{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.5;padding-block:2px}
 .row{flex-wrap:wrap;min-width:0}
-.row>*{min-width:0}
+.row>*{min-width:0}.analysis-heading{align-items:center;row-gap:10px}.analysis-heading h2{line-height:1.5;padding-block:3px}.analysis-heading .tag{max-width:100%;line-height:1.5}
 .analysis-heading h2{flex:1 1 260px}
 .analysis-heading .tag{white-space:normal;overflow-wrap:anywhere}
 .ag{appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
@@ -316,15 +316,15 @@ function deep(a){
   const T=Array.isArray(a.transcript)?a.transcript:[];
   const r=a.result||{};
   if(!T.length){$("#panel").innerHTML="<p>לא נמצאה שיחת סוכנים שמורה לניתוח הזה.</p>";return}
-  CHAT={a,T,index:0};
+  CHAT={a,T,index:-1};
   let turnIndex=0;
   const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>{
     const idx=T.findIndex(m=>m.role===k);
     if(idx<0)return "";
     return `<button type="button" class="ag" data-turn="${idx}" aria-pressed="false" title="הצג את דברי ${esc(ROLES[k][0])}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1],k)}<small>${ROLES[k][0]}</small></button>`;
   }).join("")}</div>`).join("");
-  $("#panel").innerHTML=`<div class="row analysis-heading"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר נוכחי ${fmt(a.price)} ${esc(a.currency||"")} · ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">התחל מהתחלה</button></div>
-  <p class="conversation-help">בחרו דמות כדי לקרוא את דבריה. השיחה ממתינה לכם — היא לא מתקדמת לבד.</p>
+  $("#panel").innerHTML=`<div class="row analysis-heading"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר ${fmt(a.price)} ${esc(a.currency||"")} · ניתוח ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">התחל מהתחלה</button></div>
+  <p class="conversation-help">בחרו דמות כדי לקרוא את דבריה. השיחה ממתינה לכם — היא לא מתקדמת לבד.</p><div class="tag ${a.dataFreshness&&a.dataFreshness.fresh?"early":"extended"}">נתוני גרף אחרונים: ${esc(a.dataFreshness?.marketDataDate||"לא ידוע")} · ${a.dataFreshness?.ageDays==null?"גיל הנתונים לא ידוע":`לפני ${a.dataFreshness.ageDays} ימים`} · ${a.dataFreshness?.fresh?"עדכניים":"לא עדכניים — אין להסתמך עליהם להחלטת קנייה"}</div>
   <div class="stage">${lanes}</div>
   <section class="conversation">
     <div class="conversation-top"><strong>תמליל הדיון</strong><span id="turn-count"></span></div>
