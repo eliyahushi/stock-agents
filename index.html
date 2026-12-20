@@ -190,7 +190,8 @@ if(DEMO){
    analysisHistory:async id=>(await F.getDoc(F.doc(db,"analysis_history",id))).data(),
    watch:(t,cb)=>{const id=dayKey()+"_"+t.replace(".","-");return F.onSnapshot(F.doc(db,"analyses",id),s=>s.exists()&&cb(s.data()))},
    watchScan:cb=>F.onSnapshot(F.doc(db,"scans",dayKey()),s=>s.exists()&&cb(s.data())),
-   latestRun:async()=>{const q=F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1));const r=await F.getDocs(q);return r.empty?null:{id:r.docs[0].id,...r.docs[0].data()}},\n   watchRun:cb=>F.onSnapshot(F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1)),q=>cb(q.empty?null:{id:q.docs[0].id,...q.docs[0].data()}))};
+   latestRun:async()=>{const q=F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1));const r=await F.getDocs(q);return r.empty?null:{id:r.docs[0].id,...r.docs[0].data()}},
+   watchRun:cb=>F.onSnapshot(F.query(F.collection(db,"research_runs"),F.orderBy("startedAt","desc"),F.limit(1)),q=>cb(q.empty?null:{id:q.docs[0].id,...q.docs[0].data()}))};
 }
 async function dispatch(inputs){
   if(DEMO){toast("מצב הדגמה: לא ניתן להפעיל סוכנים עד לחיבור Firebase.");return false}
@@ -296,7 +297,9 @@ $("#goS").onclick=async()=>{const startedAt=Date.now();if(await dispatch({mode:"
 $("#tk").onkeydown=e=>e.key=="Enter"&&$("#goT").click();
 $("#cfg").onclick=()=>$("#dlg").showModal();
 
-SC=await api.scans(); updateMetrics(); picksView();\napi.latestRun().then(renderRun).catch(()=>{});\nif(api.watchRun) api.watchRun(renderRun);
+SC=await api.scans(); updateMetrics(); picksView();
+api.latestRun().then(renderRun).catch(()=>{});
+if(api.watchRun) api.watchRun(renderRun);
 </script>
 </body>
 </html>
