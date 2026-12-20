@@ -110,6 +110,40 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 @media(max-width:760px){.ag{width:76px;padding:5px 2px}.ag svg.avatar-art{width:60px;height:60px}.ag small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.ag svg.avatar-art,.ag.act svg.avatar-art{animation:none!important}}
 .run-status{display:flex;align-items:flex-start;gap:11px;margin-top:14px;padding:12px 15px;border:1px solid #345267;border-radius:13px;background:#ffffff09;color:#e9f4ff}.run-status b{display:block;font:700 14px Rubik}.run-status small{display:block;color:#afc2d5;font-size:12px;margin-top:3px}.run-dot{width:10px;height:10px;flex:0 0 10px;margin-top:5px;border-radius:50%;background:#8b9bad}.run-status.running .run-dot{background:#f4c45d;box-shadow:0 0 0 5px #f4c45d22;animation:runPulse 1.2s infinite}.run-status.success .run-dot{background:#42d9a4}.run-status.partial .run-dot{background:#f0b84c}.run-status.failed .run-dot{background:#ef6473}.run-errors{font-size:12px;color:#ffc0c5;margin-top:5px;line-height:1.5}@keyframes runPulse{50%{box-shadow:0 0 0 9px #f4c45d08}}@media(prefers-reduced-motion:reduce){.run-dot{animation:none!important}}
+
+/* Read-at-your-own-pace conversation and robust heading layout */
+header{min-width:0;align-items:center}
+header h1{flex:1 1 260px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+header .ctl{flex:0 1 auto;min-width:0}
+.panel,.welcome,.metric,.card{min-width:0}
+.panel h1,.panel h2,.panel h3,.welcome h2{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35}
+.row{flex-wrap:wrap;min-width:0}
+.row>*{min-width:0}
+.analysis-heading h2{flex:1 1 260px}
+.analysis-heading .tag{white-space:normal;overflow-wrap:anywhere}
+.ag{appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ag:focus-visible{outline:3px solid #3867d6;outline-offset:3px}
+.ag[aria-pressed="true"]{opacity:1}
+.conversation{margin-top:10px;padding:14px;border:1px solid #dce5ef;border-radius:18px;background:#eef3f9}
+.conversation-top,.conversation-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.conversation-top{margin-bottom:10px;color:#26364a}
+#turn-count{font-size:13px;color:#65748b;font-weight:700}
+.conversation-help{margin:6px 0 10px;color:#52647a;font-size:14px}
+.bubble{min-height:150px;padding:20px 22px;white-space:normal;overflow-wrap:anywhere;font-size:17px;line-height:1.95}
+.bubble h4{margin-bottom:10px;font-size:18px}
+.bubble .speech{white-space:pre-wrap;overflow-wrap:anywhere}
+.conversation-controls{justify-content:flex-start;margin-top:12px}
+.conversation-controls button:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+#final{margin-top:20px}
+@media(max-width:760px){
+ header h1{flex-basis:100%;font-size:21px}
+ header .ctl{width:100%}
+ .analysis-heading{align-items:flex-start}
+ .analysis-heading h2{flex-basis:100%}
+ .bubble{font-size:16px;padding:16px;min-height:130px}
+ .conversation-controls .btn{flex:1 1 130px}
+}
+
 </style>
 </head>
 <body>
@@ -250,26 +284,59 @@ function srcPanel(a){
   ${["expert","il","news"].map(grp).join("")}
   <p class="note">המערכת מנסה לקרוא טקסט מלא ממקורות ציבוריים; כשאתר חוסם גישה או מציג חומת תשלום, מוצגים תקציר או כותרת בלבד. בדקו את המקור המקורי לפני החלטה.</p></div>`;
 }
-let RUN=0;
-async function deep(a){
-  if(!a){$("#panel").innerHTML=`<p>הקלידו סימול למעלה ולחצו "נתח מניה", או בחרו מניה מההמלצות.</p>`;return}
-  const my=++RUN,T=a.transcript,r=a.result||{};
-  const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>`<div class="ag" data-k="${k}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1],k)}<small>${ROLES[k][0]}</small></div>`).join("")}</div>`).join("");
-  $("#panel").innerHTML=`<div class="row"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר נוכחי ${fmt(a.price)} ${esc(a.currency||"")} · ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">שחזר את השיחה</button></div><div class="stage">${lanes}</div>
-  <div class="bubble" id="bub" aria-live="polite"><h4></h4><div></div></div>
+let RUN=0, CHAT=null;
+function showTurn(index){
+  if(!CHAT)return;
+  const {a,T}=CHAT;
+  const i=Math.max(0,Math.min(index,T.length-1));
+  CHAT.index=i;
+  const m=T[i], [name,color]=ROLES[m.role]||[m.role,"#888"];
+  document.querySelectorAll(".ag").forEach((el,j)=>{
+    const active=j===i;
+    el.classList.toggle("act",active);
+    el.classList.toggle("done",j<i);
+    el.setAttribute("aria-pressed",active?"true":"false");
+  });
+  document.querySelectorAll(".lane").forEach(el=>el.classList.toggle("on",+el.dataset.l===m.phase));
+  $("#bub h4").textContent=name;
+  $("#bub h4").style.color=color;
+  $("#bub .speech").innerHTML=linkify(m.text,a.sources);
+  $("#turn-count").textContent="דובר "+(i+1)+" מתוך "+T.length;
+  $("#prev-turn").disabled=i===0;
+  $("#next-turn").disabled=i===T.length-1;
+  $("#next-turn").textContent=i===T.length-1?"השיחה הסתיימה":"לדובר הבא";
+  $("#final").style.display=i===T.length-1?"block":"none";
+  const active=document.querySelector('.ag[data-turn="'+i+'"]');
+  if(active) active.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
+}
+function deep(a){
+  RUN++;
+  if(!a){CHAT=null;$("#panel").innerHTML=`<p>הקלידו סימול למעלה ולחצו "נתח מניה", או בחרו מניה מההמלצות.</p>`;return}
+  const T=Array.isArray(a.transcript)?a.transcript:[];
+  const r=a.result||{};
+  if(!T.length){$("#panel").innerHTML="<p>לא נמצאה שיחת סוכנים שמורה לניתוח הזה.</p>";return}
+  CHAT={a,T,index:0};
+  let turnIndex=0;
+  const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>{
+    const idx=T.findIndex(m=>m.role===k);
+    if(idx<0)return "";
+    return `<button type="button" class="ag" data-turn="${idx}" aria-pressed="false" title="הצג את דברי ${esc(ROLES[k][0])}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1],k)}<small>${ROLES[k][0]}</small></button>`;
+  }).join("")}</div>`).join("");
+  $("#panel").innerHTML=`<div class="row analysis-heading"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר נוכחי ${fmt(a.price)} ${esc(a.currency||"")} · ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">התחל מהתחלה</button></div>
+  <p class="conversation-help">בחרו דמות כדי לקרוא את דבריה. השיחה ממתינה לכם — היא לא מתקדמת לבד.</p>
+  <div class="stage">${lanes}</div>
+  <section class="conversation">
+    <div class="conversation-top"><strong>תמליל הדיון</strong><span id="turn-count"></span></div>
+    <div class="bubble" id="bub" aria-live="polite"><h4></h4><div class="speech"></div></div>
+    <div class="conversation-controls"><button class="btn alt" id="prev-turn" type="button">לדובר הקודם</button><button class="btn" id="next-turn" type="button">לדובר הבא</button></div>
+  </section>
   <div id="final" style="display:none"><div class="bar"><div class="verdict ${r.approved?"ok":"no"}">${r.approved?"מאושר":"נפסל"} · דירוג ${r.rating??"-"}/10 · ${esc(r.action)}</div><span class="tag ${esc(r.stage)}">${STG[r.stage]||""}</span></div>
   <div class="plan">${planBox("טווח קצר",r.short,a.currency)}${planBox("טווח ארוך",r.long,a.currency)}</div><h3>הגרף: קצר</h3>${chart(a.candles,r.short)}<h3>הגרף: ארוך</h3>${chart(a.candles,r.long)}
   <p><b>למה:</b> ${(r.why||[]).map(esc).join(" · ")}</p><p><b>סיכונים:</b> ${(r.risks||[]).map(esc).join(" · ")}</p>${srcPanel(a)}</div>`;
-  $("#replay").onclick=()=>deep(a);
-  for(let i=0;i<T.length;i++){
-    if(my!=RUN)return; const m=T[i],[n,c]=ROLES[m.role]||[m.role,"#888"];
-    document.querySelectorAll(".ag").forEach(e=>{e.classList.toggle("act",e.dataset.k==m.role);if(e.dataset.k==T[i-1]?.role)e.classList.add("done")});
-    document.querySelectorAll(".lane").forEach(e=>e.classList.toggle("on",+e.dataset.l==m.phase));
-    $("#bub h4").textContent=n; $("#bub h4").style.color=c; const box=$("#bub div"); box.textContent="";
-    for(let k=0;k<m.text.length;k+=3){if(my!=RUN)return;box.textContent=m.text.slice(0,k+3);await new Promise(r=>setTimeout(r,14))}
-    box.innerHTML=linkify(m.text,a.sources); await new Promise(r=>setTimeout(r,Math.min(2200,600+m.text.length*8)));
-  }
-  if(my==RUN){document.querySelectorAll(".ag").forEach(e=>e.classList.remove("act"));$("#final").style.display="block"}
+  $("#replay").onclick=()=>showTurn(0);
+  $("#prev-turn").onclick=()=>showTurn(CHAT.index-1);
+  $("#next-turn").onclick=()=>showTurn(CHAT.index+1);
+  showTurn(0);
 }
 async function histView(){
   const H=await api.history();
