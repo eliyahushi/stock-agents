@@ -17,6 +17,9 @@ on:
         required: false
 permissions:
   contents: read
+concurrency:
+  group: stock-agents-research
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
