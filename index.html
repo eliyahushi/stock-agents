@@ -91,7 +91,13 @@ dialog{box-shadow:0 22px 70px #0007}dialog::backdrop{backdrop-filter:blur(4px)}
 /* Character-led studio polish */
 .welcome{background:radial-gradient(circle at 8% 15%,#245d68 0,transparent 34%),linear-gradient(120deg,#132943,#0d2635 70%,#123c3a);border-color:#2d5966}
 .welcome h2{letter-spacing:-.7px}.welcome p{font-size:15px}.live-pill{box-shadow:0 0 22px #42e0a71c}
-.stage{gap:14px}.lane{background:linear-gradient(135deg,#f4f7fb,#eaf0f7);box-shadow:inset 0 1px #fff;overflow:hidden}
+.stage{gap:18px}
+.lane{background:linear-gradient(135deg,#f4f7fb,#eaf0f7);box-shadow:inset 0 1px #fff;overflow:visible;padding-top:30px}
+.lane span.ph{top:5px;right:14px;z-index:1;line-height:1.5}
+.analysis-heading{width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between}
+.analysis-heading h2{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.analysis-heading .tag{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.5;direction:rtl;text-align:right}
+
 .ag{width:clamp(82px,9vw,112px);padding:8px 5px 10px;border-radius:16px;opacity:.58;transition:transform .28s,opacity .28s,background .28s,box-shadow .28s}
 .ag:hover{opacity:1;transform:translateY(-4px);background:#fff;box-shadow:0 9px 24px #1a2b4517}
 .ag svg.avatar-art{width:76px;height:76px;display:block;margin:0 auto 5px;filter:drop-shadow(0 5px 8px #17263b13);animation:characterFloat 3.2s ease-in-out infinite;transform-origin:50% 80%}
@@ -323,7 +329,7 @@ function deep(a){
     if(idx<0)return "";
     return `<button type="button" class="ag" data-turn="${idx}" aria-pressed="false" title="הצג את דברי ${esc(ROLES[k][0])}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1],k)}<small>${ROLES[k][0]}</small></button>`;
   }).join("")}</div>`).join("");
-  $("#panel").innerHTML=`<div class="row analysis-heading"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר ${fmt(a.price)} ${esc(a.currency||"")} · ניתוח ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">התחל מהתחלה</button></div>
+  $("#panel").innerHTML=`<div class="row analysis-heading"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר ${fmt(a.price)} ${esc(a.currency||"")} · ניתוח ${a.asOf?esc(new Date(a.asOf).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"})):"תאריך לא ידוע"}</span><button class="btn alt" id="replay">התחל מהתחלה</button></div>
   <p class="conversation-help">בחרו דמות כדי לקרוא את דבריה. השיחה ממתינה לכם — היא לא מתקדמת לבד.</p><div class="tag ${a.dataFreshness&&a.dataFreshness.fresh?"early":"extended"}">נתוני גרף אחרונים: ${esc(a.dataFreshness?.marketDataDate||"לא ידוע")} · ${a.dataFreshness?.ageDays==null?"גיל הנתונים לא ידוע":`לפני ${a.dataFreshness.ageDays} ימים`} · ${a.dataFreshness?.fresh?"עדכניים":"לא עדכניים — אין להסתמך עליהם להחלטת קנייה"}</div>
   <div class="stage">${lanes}</div>
   <section class="conversation">
