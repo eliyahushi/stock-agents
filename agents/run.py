@@ -244,20 +244,72 @@ def pick(a, aid):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--scan", action="store_true"); ap.add_argument("--ticker")
-    a = ap.parse_args(); db = fs(); date = dt.datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
-    snap, msrc = macro_snapshot(); mtxt = macro_agent(snap, msrc)
-    if a.ticker:
-        ticker = a.ticker.upper().strip()
-        if not re.fullmatch(r"[A-Z0-9^][A-Z0-9.^=-]{0,14}", ticker):
-            raise SystemExit("סימול לא תקין. השתמשו באותיות, ספרות, נקודה או מקף (עד 15 תווים).")
-        x = analyze(ticker, mtxt, msrc); save(db, x, date); return
-    ranked = prescreen(); top = ranked[:DEPTH]; picks = []
-    for r in top:
-        try:
-            x = analyze(r["ticker"], mtxt, msrc, f"ציון סריקה מקדימה לפני-פריצה: {r['score']}/10."); picks.append(pick(x, save(db, x, date)))
-        except Exception as e: print("skip", r["ticker"], e)
-    picks.sort(key=lambda p: -(p.get("rating") or 0))
-    db.collection("scans").document(date).set(dict(date=date, createdAt=firestore.SERVER_TIMESTAMP, macro=mtxt, macroData=snap, macroSources=msrc, picks=picks,
-                                                   watchlist=ranked[DEPTH:DEPTH + 10], universeSize=len(UNIVERSE)))
+    a = ap.parse_args()
+    db = fs()
+    date = dt.datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
+    started = time.monotonic()
+    run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + __import__("uuid").uuid4().hex[:8]
+    run_ref = db.collection("research_runs").document(run_id)
+    mode = "ticker" if a.ticker else "scan"
+    ticker = a.ticker.upper().strip() if a.ticker else None
+    run_ref.set({"runId": run_id, "date": date, "mode": mode, "ticker": ticker,
+                 "status": "running", "startedAt": firestore.SERVER_TIMESTAMP,
+                 "attempted": 0, "succeeded": 0, "failed": 0, "failures": []})
+
+    def finish(status, **extra):
+        duration = round(time.monotonic() - started, 1)
+        run_ref.set({"status": status, "completedAt": firestore.SERVER_TIMESTAMP,
+                     "durationSeconds": duration, **extra}, merge=True)
+        return duration
+
+    try:
+        snap, msrc = macro_snapshot()
+        mtxt = macro_agent(snap, msrc)
+        if ticker:
+            if not re.fullmatch(r"[A-Z0-9^][A-Z0-9.^=-]{0,14}", ticker):
+                raise SystemExit("סימול לא תקין. השתמשו באותיות, ספרות, נקודה או מקף (עד 15 תווים).")
+            run_ref.set({"attempted": 1}, merge=True)
+            x = analyze(ticker, mtxt, msrc)
+            aid = save(db, x, date)
+            duration = finish("success", attempted=1, succeeded=1, failed=0, analysisId=aid)
+            print(f"Ticker analysis completed: {ticker} in {duration}s")
+            return
+
+        ranked = prescreen()
+        top = ranked[:DEPTH]
+        picks, failures = [], []
+        run_ref.set({"universeSize": len(UNIVERSE), "attempted": len(top),
+                     "prescreened": len(ranked)}, merge=True)
+        for candidate in top:
+            symbol = candidate["ticker"]
+            try:
+                x = analyze(symbol, mtxt, msrc, f"ציון סריקה מקדימה לפני-פריצה: {candidate['score']}/10.")
+                picks.append(pick(x, save(db, x, date)))
+                run_ref.set({"succeeded": len(picks)}, merge=True)
+            except Exception as e:
+                message = str(e)[:500]
+                failures.append({"ticker": symbol, "error": message})
+                print("skip", symbol, message)
+                run_ref.set({"failed": len(failures), "failures": failures}, merge=True)
+
+        picks.sort(key=lambda p: -(p.get("rating") or 0))
+        status = "success" if not failures else ("partial" if picks else "failed")
+        duration = round(time.monotonic() - started, 1)
+        watchlist = ranked[DEPTH:DEPTH + 10]
+        db.collection("scans").document(date).set(dict(
+            date=date, runId=run_id, status=status, attempted=len(top),
+            succeeded=len(picks), failed=len(failures), failures=failures,
+            durationSeconds=duration, createdAt=firestore.SERVER_TIMESTAMP,
+            macro=mtxt, macroData=snap, macroSources=msrc, picks=picks,
+            watchlist=watchlist, universeSize=len(UNIVERSE)))
+        finish(status, attempted=len(top), succeeded=len(picks), failed=len(failures),
+               failures=failures, picksCount=len(picks), watchlistCount=len(watchlist),
+               universeSize=len(UNIVERSE), durationSeconds=duration)
+        print(f"Market scan {status}: {len(picks)}/{len(top)} analyses completed in {duration}s")
+        if status == "failed":
+            raise RuntimeError("כל ניתוחי המניות בסריקה נכשלו.")
+    except BaseException as e:
+        finish("failed", error=str(e)[:1000])
+        raise
 
 if __name__ == "__main__": main()
