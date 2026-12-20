@@ -1,6 +1,9 @@
-// מלא את הפרטים (README, שלב 2 ושלב 4). כל עוד נשאר YOUR_ האתר רץ במצב הדגמה עם נתוני דוגמה.
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY", authDomain: "YOUR_PROJECT.firebaseapp.com", projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com", messagingSenderId: "000000000000", appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyAxbm6sxn2JTnnxwOpItBHgGx5Xu3YAtUk",
+  authDomain: "stock-agents-42764.firebaseapp.com",
+  projectId: "stock-agents-42764",
+  storageBucket: "stock-agents-42764.firebasestorage.app",
+  messagingSenderId: "674556578506",
+  appId: "1:674556578506:web:d43537970b4f139d4fc233"
 };
-export const github = { owner: "YOUR_GITHUB_USER", repo: "stock-agents", workflow: "analyze.yml", ref: "main" };
+export const github = { owner: "eliyahushi", repo: "stock-agents", workflow: "analyze.yml", ref: "main" };
