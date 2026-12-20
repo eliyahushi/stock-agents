@@ -168,12 +168,12 @@ async function dispatch(inputs){
 }
 
 // ---------- תצוגות ----------
-const planBox=(t,p)=>p?`<div><b>${t}</b>כניסה <span class="num in">${fmt(p.entry)}</span> · יציאה <span class="num out">${fmt(p.exit)}</span> · סטופ <span class="num st">${fmt(p.stop)}</span></div>`:"";
+const planBox=(t,p,cur="")=>p?`<div><b>${t}</b>כניסה <span class="num in">${fmt(p.entry)} ${esc(cur)}</span> · יציאה <span class="num out">${fmt(p.exit)} ${esc(cur)}</span> · סטופ <span class="num st">${fmt(p.stop)} ${esc(cur)}</span></div>`:"";
 const STG={early:"מוקדם: לפני פריצה",building:"בנייה",extended:"כבר רץ"};
 const card=p=>`<button class="card" data-id="${esc(p.analysisId)}"><div class="row"><div><div class="tk">${esc(p.ticker)}</div><div class="nm">${esc(p.name)}</div></div>
 <div class="ring" style="--v:${(p.rating||0)*10};--c:${col(p.rating)}"><i>${p.rating??"-"}</i></div></div>
-<div class="row" style="margin:8px 0"><span class="tag ${esc(p.stage)}">${STG[p.stage]||"-"}</span><span class="tag">${esc(p.action)} · ביטחון ${p.confidence??"-"}%</span></div>
-<div>${esc(p.thesis)}</div><div class="plan">${planBox("טווח קצר (שבועות)",p.short)}${planBox("טווח ארוך (שנים)",p.long)}</div></button>`;
+<div class="row" style="margin:8px 0"><span class="tag ${esc(p.stage)}">${STG[p.stage]||"-"}</span><span class="tag">${esc(p.action)} · ביטחון ${p.confidence??"-"}%</span></div><div class="nm" style="margin:5px 0 9px">מחיר בסריקה: <b class="num">${fmt(p.price)} ${esc(p.currency||"")}</b></div>
+<div>${esc(p.thesis)}</div><div class="plan">${planBox("טווח קצר (שבועות)",p.short,p.currency)}${planBox("טווח ארוך (שנים)",p.long,p.currency)}</div></button>`;
 let SC=[],FILTER="all";
 function updateMetrics(){const s=SC[0],p=s?.picks||[],w=s?.watchlist||[];const m=$("#metrics");if(!m)return;m.innerHTML=`<div class="metric"><small>המלצות בסריקה האחרונה</small><strong>${p.length}</strong><em>${p.filter(x=>x.approved).length} עברו אישור מנהל תיק</em></div><div class="metric"><small>מניות וקרנות במעקב מוקדם</small><strong>${w.length}</strong><em>מועמדים שטרם עברו תחקיר מלא</em></div><div class="metric"><small>תאריך הסריקה האחרונה</small><strong>${esc(s?.date||"—")}</strong><em>נשמרת היסטוריית סריקות</em></div><div class="metric"><small>תחומי מחקר</small><strong>6+</strong><em>מאקרו · דוחות · חדשות · מומחים · גרפים · סיכונים</em></div>`}
 async function picksView(date){
@@ -198,7 +198,7 @@ function srcPanel(a){
   const an=a.analysts||{},t=an.targets,ch=an.changes||[];
   const grp=k=>{const L=S.map((s,i)=>[s,i+1]).filter(([s])=>s.kind==k);return L.length?`<h3>${KIND[k]}</h3><ol>${L.map(([s,n])=>`<li><span>[${n}]</span><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.source)} · ${esc(s.date)} · ${s.read_status==="full_text"?"טקסט מלא":"תקציר/כותרת בלבד"}</small></li>`).join("")}</ol>`:""};
   return`<div class="src"><h3 style="margin-top:22px">מקורות התחקיר: ${S.length} פריטים מ-${new Set(S.map(s=>s.source)).size} כלי תקשורת · ${S.filter(s=>s.read_status==="full_text").length} דפים שנקראו</h3>
-  ${t&&t.mean?`<p>מחירי יעד של אנליסטים: נמוך <span class="num">${fmt(t.low)}</span> · ממוצע <span class="num">${fmt(t.mean)}</span> · גבוה <span class="num">${fmt(t.high)}</span> (מחיר נוכחי <span class="num">${fmt(a.price)}</span>)</p>`:""}
+  ${t&&t.mean?`<p>מחירי יעד מאגרגציית Yahoo Finance (עשויים להיות בעיכוב): נמוך <span class="num">${fmt(t.low)}</span> · ממוצע <span class="num">${fmt(t.mean)}</span> · גבוה <span class="num">${fmt(t.high)}</span> (מחיר נוכחי <span class="num">${fmt(a.price)}</span>)</p>`:""}
   ${ch.length?`<table><tr><th>תאריך</th><th>גוף</th><th>פעולה</th><th>דירוג</th></tr>${ch.map(c=>`<tr><td>${esc(c.date)}</td><td>${esc(c.firm)}</td><td>${esc(c.action)}</td><td>${esc(c.frm)} ← ${esc(c.to)}</td></tr>`).join("")}</table>`:""}
   ${["expert","il","news"].map(grp).join("")}
   <p class="note">המערכת מנסה לקרוא טקסט מלא ממקורות ציבוריים; כשאתר חוסם גישה או מציג חומת תשלום, מוצגים תקציר או כותרת בלבד. בדקו את המקור המקורי לפני החלטה.</p></div>`;
@@ -208,10 +208,10 @@ async function deep(a){
   if(!a){$("#panel").innerHTML=`<p>הקלידו סימול למעלה ולחצו "נתח מניה", או בחרו מניה מההמלצות.</p>`;return}
   const my=++RUN,T=a.transcript,r=a.result||{};
   const lanes=LANES.map(([n,ks],i)=>`<div class="lane" data-l="${i}"><span class="ph">${n}</span>${ks.map(k=>`<div class="ag" data-k="${k}"><span class="badge">${ROLES[k][2]}</span>${robot(ROLES[k][1])}<small>${ROLES[k][0]}</small></div>`).join("")}</div>`).join("");
-  $("#panel").innerHTML=`<div class="row"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><button class="btn alt" id="replay">שחזר את השיחה</button></div><div class="stage">${lanes}</div>
+  $("#panel").innerHTML=`<div class="row"><h2 style="margin:0"><span class="tk">${esc(a.ticker)}</span> ${esc(a.name)}</h2><span class="tag">מחיר נוכחי ${fmt(a.price)} ${esc(a.currency||"")} · ${esc(a.asOf||"")}</span><button class="btn alt" id="replay">שחזר את השיחה</button></div><div class="stage">${lanes}</div>
   <div class="bubble" id="bub" aria-live="polite"><h4></h4><div></div></div>
   <div id="final" style="display:none"><div class="bar"><div class="verdict ${r.approved?"ok":"no"}">${r.approved?"מאושר":"נפסל"} · דירוג ${r.rating??"-"}/10 · ${esc(r.action)}</div><span class="tag ${esc(r.stage)}">${STG[r.stage]||""}</span></div>
-  <div class="plan">${planBox("טווח קצר",r.short)}${planBox("טווח ארוך",r.long)}</div><h3>הגרף: קצר</h3>${chart(a.candles,r.short)}<h3>הגרף: ארוך</h3>${chart(a.candles,r.long)}
+  <div class="plan">${planBox("טווח קצר",r.short,a.currency)}${planBox("טווח ארוך",r.long,a.currency)}</div><h3>הגרף: קצר</h3>${chart(a.candles,r.short)}<h3>הגרף: ארוך</h3>${chart(a.candles,r.long)}
   <p><b>למה:</b> ${(r.why||[]).map(esc).join(" · ")}</p><p><b>סיכונים:</b> ${(r.risks||[]).map(esc).join(" · ")}</p>${srcPanel(a)}</div>`;
   $("#replay").onclick=()=>deep(a);
   for(let i=0;i<T.length;i++){
