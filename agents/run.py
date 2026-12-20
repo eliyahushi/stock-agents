@@ -225,6 +225,10 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
     out = ask("אתה מנהל התיק. החלטה סופית: אשר או פסול. stage=early רק אם הנכס עוד לא פרץ ויש סימני התכווצות/צבירה. מחירים חייבים להיות ריאליים ביחס למחיר הנוכחי.",
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
+    if not g["data_fresh"] and res.get("action") == "קנייה":
+        res["action"] = "הימנעות"
+        res["approved"] = False
+        res["thesis"] = "המלצת קנייה נחסמה: נתוני הגרף האחרונים ישנים או חסרים. יש להריץ ניתוח מחדש לאחר זמינות נתונים עדכניים."
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
     return dict(ticker=ticker, name=g["name"], price=price, currency=g["facts"].get("currency", ""), facts=g["facts"], financials=g["financials"], etfDetails=g["etf_details"], tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], dataFreshness={"marketDataDate": g["market_data_date"], "ageDays": g["data_age_days"], "fresh": g["data_fresh"], "maxAgeDays": 7}, asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
