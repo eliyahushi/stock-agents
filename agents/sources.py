@@ -86,8 +86,14 @@ def fetch_article(item):
     return item
 
 def enrich(items, full_text_limit=8):
-    # Best-effort public-page extraction. Paywalls and blocked pages remain clearly marked.
-    chosen = items[:full_text_limit]
+    # Read across expert, Israeli and international outlets instead of one source class only.
+    chosen = []
+    quotas = {"expert": max(1, full_text_limit // 3),
+              "il": max(1, full_text_limit // 3),
+              "news": max(1, full_text_limit - 2 * (full_text_limit // 3))}
+    for kind in ("expert", "il", "news"):
+        chosen.extend([x for x in items if x["kind"] == kind][:quotas[kind]])
+    chosen = chosen[:full_text_limit]
     with ThreadPoolExecutor(min(6, max(1, len(chosen)))) as ex:
         enriched = list(ex.map(fetch_article, chosen))
     by_url = {x["url"]: x for x in enriched}
