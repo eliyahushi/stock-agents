@@ -2,6 +2,7 @@
 שימוש:  python agents/run.py --scan   |   python agents/run.py --ticker NVDA"""
 import os, re, json, argparse, datetime as dt
 import time, urllib.request, urllib.error
+from zoneinfo import ZoneInfo
 import numpy as np, pandas as pd, yfinance as yf
 import firebase_admin
 from firebase_admin import credentials, firestore
@@ -167,7 +168,7 @@ def analyze(ticker, macro_txt, macro_src, extra=""):
               base + hist + "\nסוחר: " + tr + rk + f"\nמחיר נוכחי {price:.2f}. החזר JSON בלבד בסכמה: {schema}", 900)
     res = pjson(out) or dict(rating=5, action="החזקה", approved=False, thesis=out[:200])
     say("manager", 2, f"{'מאושר' if res.get('approved') else 'נפסל'}: {res.get('thesis','')}")
-    return dict(ticker=ticker, name=g["name"], price=price, tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.utcnow().isoformat() + "Z")
+    return dict(ticker=ticker, name=g["name"], price=price, tech=g["tech"], candles=g["candles"], transcript=T, result=res, sources=S, analysts=g["analysts"], asOf=dt.datetime.now(dt.timezone.utc).isoformat())
 
 # ---------- שמירה ----------
 def fs():
@@ -176,8 +177,11 @@ def fs():
     return firestore.client()
 
 def save(db, a, date):
+    # Stable latest record for the live UI + immutable record for every execution.
     aid = f"{date}_{a['ticker'].replace('.', '-')}"
-    db.collection("analyses").document(aid).set({**a, "id": aid, "date": date, "createdAt": firestore.SERVER_TIMESTAMP})
+    payload = {**a, "id": aid, "date": date, "createdAt": firestore.SERVER_TIMESTAMP}
+    db.collection("analyses").document(aid).set(payload)
+    db.collection("analysis_history").document().set(payload)
     return aid
 
 def pick(a, aid):
@@ -186,10 +190,13 @@ def pick(a, aid):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--scan", action="store_true"); ap.add_argument("--ticker")
-    a = ap.parse_args(); db = fs(); date = dt.date.today().isoformat()
+    a = ap.parse_args(); db = fs(); date = dt.datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
     snap, msrc = macro_snapshot(); mtxt = macro_agent(snap, msrc)
     if a.ticker:
-        x = analyze(a.ticker.upper().strip(), mtxt, msrc); save(db, x, date); return
+        ticker = a.ticker.upper().strip()
+        if not re.fullmatch(r"[A-Z0-9^][A-Z0-9.^=-]{0,14}", ticker):
+            raise SystemExit("סימול לא תקין. השתמשו באותיות, ספרות, נקודה או מקף (עד 15 תווים).")
+        x = analyze(ticker, mtxt, msrc); save(db, x, date); return
     ranked = prescreen(); top = ranked[:DEPTH]; picks = []
     for r in top:
         try:
