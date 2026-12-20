@@ -27,6 +27,7 @@ jobs:
       LLM_PROVIDER: gemini
       SCAN_DEPTH: "3"
       DEBATE_ROUNDS: "1"
+      GEMINI_DELAY: "12"
       MODE: ${{ inputs.mode }}
       TICKER: ${{ inputs.ticker }}
     steps:
